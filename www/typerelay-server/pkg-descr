@@ -8,5 +8,3 @@ MongoDB, plus memcached for caching.
 
 It excludes the Rust TUI/expand engine, the Tauri desktop app, the MCP
 adapter, and mobile components.
-
-WWW: https://typerelay.com
