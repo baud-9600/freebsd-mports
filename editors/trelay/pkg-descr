@@ -1,0 +1,8 @@
+trelay is an unofficial, portable TypeRelay client. It reads the same local
+SQLite libraries as the TypeRelay desktop app and TUI, expands snippets from
+the command line, and synchronizes through the TypeRelay protocol 6 API,
+including self-hosted servers.
+
+Global keyboard expansion is implemented on macOS and Windows. On FreeBSD use
+`trelay filter`, `trelay expand` or `trelay copy`, and the system clipboard
+through wl-clipboard or xclip.

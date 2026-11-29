@@ -1,0 +1,9 @@
+trelay uses the system clipboard for copy and paste. Install one of:
+
+  pkg install wl-clipboard   # Wayland
+  pkg install xclip          # X11
+  pkg install xsel           # X11 alternative
+
+Global keyboard expansion is implemented on macOS and Windows only. On
+FreeBSD use `trelay filter`, `trelay expand <trigger>` or
+`trelay copy <trigger>`.

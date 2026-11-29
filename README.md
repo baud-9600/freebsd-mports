@@ -8,6 +8,7 @@ FreeBSD ports overlay used by the Sylve jails on `srv01`.
 | --- | --- | --- |
 | `audio/beets` | 2.12.0_2 | overlay fix: adds `www/py-requests-ratelimiter` for the MusicBrainz plugin |
 | `dns/technitium` | 15.6.2_1 | .NET 10 (`lang/dotnet`); `/usr/local/technitium`, data in `/var/db/technitium` |
+| `editors/trelay` | 0.1.0 | unofficial TypeRelay CLI; protocol 6 sync, clipboard; BSD uses `trelay filter` |
 | `multimedia/jellyfin` | 12.4_1 | overlay fix: match `libunwind-devel` by name (the `g…` package version does not satisfy `>0`) |
 | `net-p2p/slskd` | 0.26.2_1 | .NET 10, self-contained single-file build; fixed rc.d script |
 | `sysutils/anytype` | 1.4.3-2026-04-21 | self-hosted Anytype sync server |
