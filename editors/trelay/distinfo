@@ -1,5 +1,5 @@
-SHA256 (trelay-0.1.0.tar.gz) = db2dfd0ac8ada83ae96e84270c85a835a662501122fccb6f19f0460faaf0ab91
-SIZE (trelay-0.1.0.tar.gz) = 52665
+SHA256 (trelay-0.2.0.tar.gz) = 29f927b3c8140183931551f07e910047f7c810be7134a5869b227144aa344a5d
+SIZE (trelay-0.2.0.tar.gz) = 59131
 SHA256 (typerelay-202611291.tar.gz) = 2340906c2e1735c505db1a3b816ad02e9717888e472a9e2a92e285f07cdb6a78
 SIZE (typerelay-202611291.tar.gz) = 4481001
 SHA256 (rust/crates/adler2-2.0.1.crate) = 320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa

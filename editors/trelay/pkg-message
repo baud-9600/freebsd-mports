@@ -7,3 +7,13 @@ trelay uses the system clipboard for copy and paste. Install one of:
 Global keyboard expansion is implemented on macOS and Windows only. On
 FreeBSD use `trelay filter`, `trelay expand <trigger>` or
 `trelay copy <trigger>`.
+
+To run the sync daemon at boot, set the account and enable the rc.d
+service:
+
+  sysrc trelay_user=mk
+  sysrc trelay_enable=YES
+  service trelay start
+
+The default trelay_root is /home/<user>/.config/typerelay. Set
+trelay_root in /etc/rc.conf if the configuration lives elsewhere.

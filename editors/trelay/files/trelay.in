@@ -1,0 +1,38 @@
+#!/bin/sh
+#
+# PROVIDE: trelay
+# REQUIRE: LOGIN
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name="trelay"
+rcvar="trelay_enable"
+
+: ${trelay_user:=""}
+: ${trelay_root:="/home/${trelay_user}/.config/typerelay"}
+: ${trelay_sync_interval:="900"}
+: ${trelay_log:="/var/log/trelay.log"}
+
+command="%%PREFIX%%/bin/trelay"
+command_args="--root ${trelay_root} daemon child --sync-interval ${trelay_sync_interval}"
+pidfile="${trelay_root}/run/trelay.pid"
+
+start_precmd="trelay_prestart"
+start_cmd="/usr/sbin/daemon -u ${trelay_user} -o ${trelay_log} ${command} ${command_args}"
+
+trelay_prestart()
+{
+	if [ -z "${trelay_user}" ]; then
+		err 1 "set trelay_user in /etc/rc.conf"
+	fi
+	if ! id "${trelay_user}" >/dev/null 2>&1; then
+		err 1 "trelay_user ${trelay_user} does not exist"
+	fi
+	if [ ! -d "${trelay_root}" ]; then
+		err 1 "trelay_root ${trelay_root} does not exist; set it in /etc/rc.conf"
+	fi
+}
+
+load_rc_config $name
+run_rc_command "$1"
