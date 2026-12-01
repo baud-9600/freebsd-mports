@@ -19,7 +19,9 @@ USES=		nodejs:24
 
 NO_BUILD=	yes
 
-RUN_DEPENDS=	mongodb80>0:databases/mongodb80
+OPTIONS_DEFINE=	MONGODB
+MONGODB_DESC=	Install databases/mongodb80 (off if you already run MongoDB)
+MONGODB_RUN_DEPENDS=	mongodb80>0:databases/mongodb80
 
 USE_RC_SUBR=	typerelay-server
 
