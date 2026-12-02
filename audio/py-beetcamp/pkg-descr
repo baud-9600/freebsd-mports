@@ -1,0 +1,3 @@
+Bandcamp autotagger source for beets. It searches Bandcamp releases,
+reads their metadata including genre tags, cover art URL and catalog
+number, and offers them as candidates during import.

@@ -6,7 +6,8 @@ FreeBSD ports overlay used by the Sylve jails on `srv01`.
 
 | Origin | Version | Notes |
 | --- | --- | --- |
-| `audio/beets` | 2.12.0_2 | overlay fix: adds `www/py-requests-ratelimiter` for the MusicBrainz plugin |
+| `audio/beets` | 2.12.0_3 | overlay fix: adds `www/py-requests-ratelimiter` for the MusicBrainz plugin; `BANDCAMP` option pulls `audio/py-beetcamp` |
+| `audio/py-beetcamp` | 0.26.0 | Bandcamp autotagger source for beets |
 | `dns/technitium` | 15.6.2_1 | .NET 10 (`lang/dotnet`); `/usr/local/technitium`, data in `/var/db/technitium` |
 | `editors/trelay` | 0.2.0 | unofficial TypeRelay CLI; daemon mode, rc.d sync service, protocol 6 |
 | `multimedia/jellyfin` | 12.4_1 | overlay fix: match `libunwind-devel` by name (the `g…` package version does not satisfy `>0`) |
