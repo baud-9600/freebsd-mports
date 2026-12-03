@@ -18,7 +18,7 @@ name=typerelay_server
 rcvar=typerelay_server_enable
 
 : ${typerelay_server_enable:=NO}
-: ${typerelay_server_env_file:=%%PREFIX%%/etc/typerelay-server.env}
+: ${typerelay_server_env_file:=%%PREFIX%%/etc/typerelay-server/typerelay-server.env}
 : ${typerelay_server_user:=www}
 : ${typerelay_server_start_mode:=web}
 
@@ -27,13 +27,15 @@ load_rc_config $name
 command="%%PREFIX%%/bin/node"
 command_args="--disable-warning=ExperimentalWarning --import @typerelay/observability/register scripts/start.js"
 pidfile="/var/run/typerelay-server/typerelay.pid"
-cwd="%%PREFIX%%/typerelay-server/apps/server"
 command_user="www"
 
 start_precmd=typerelay_server_precmd
 
 typerelay_server_precmd()
 {
+	# rc.subr does not honour a cwd variable; the bare --import specifier
+	# is resolved from the working directory, so change into the app.
+	cd "%%PREFIX%%/typerelay-server/apps/server" || return 1
 	[ -d "${pidfile%/*}" ] || install -d -o www -g www "${pidfile%/*}"
 	if [ -f "${typerelay_server_env_file}" ]; then
 		set -a

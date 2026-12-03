@@ -1,6 +1,6 @@
 PORTNAME=	typerelay-server
 PORTVERSION=	0.6.0
-PORTREVISION=	1
+PORTREVISION=	2
 CATEGORIES=	www
 
 MAINTAINER=	mk@asdfghasdfgh.de
@@ -18,6 +18,8 @@ LICENSE_FILE=	${WRKSRC}/LICENSE
 USES=		nodejs:24
 
 NO_BUILD=	yes
+
+RUN_DEPENDS=	node:www/node24
 
 OPTIONS_DEFINE=	MONGODB
 MONGODB_DESC=	Install databases/mongodb80 (off if you already run MongoDB)
