@@ -24,9 +24,9 @@ rcvar=typerelay_server_enable
 
 load_rc_config $name
 
+pidfile="/var/run/typerelay-server/typerelay.pid"
 command="/usr/sbin/daemon"
 command_args="-p ${pidfile} -r -u ${typerelay_server_user} -o /var/log/typerelay-server.log %%PREFIX%%/bin/node --disable-warning=ExperimentalWarning --import @typerelay/observability/register scripts/start.js"
-pidfile="/var/run/typerelay-server/typerelay.pid"
 
 start_precmd=typerelay_server_precmd
 
