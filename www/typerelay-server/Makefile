@@ -12,6 +12,7 @@ MASTER_SITES=	https://github.com/typerelay/typerelay/archive/refs/heads/ \
 DISTFILES=	develop.tar.gz \
 		typerelay-server-nodemodules-${PORTVERSION}.tar.gz \
 		typerelay-template.wasm
+EXTRACT_ONLY=	develop.tar.gz
 DISTNAME=	typerelay-develop
 
 LICENSE=	AGPLv3
