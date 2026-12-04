@@ -1,6 +1,6 @@
 PORTNAME=	typerelay-server
 PORTVERSION=	0.6.0
-PORTREVISION=	14
+PORTREVISION=	15
 CATEGORIES=	www
 
 MAINTAINER=	mk@asdfghasdfgh.de

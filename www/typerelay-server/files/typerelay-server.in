@@ -27,6 +27,7 @@ load_rc_config $name
 pidfile="/var/run/typerelay-server/typerelay.pid"
 command="/usr/sbin/daemon"
 command_args="-p ${pidfile} -o /var/log/typerelay-server.log %%PREFIX%%/bin/node --disable-warning=ExperimentalWarning --import @typerelay/observability/register scripts/start.js"
+procname="%%PREFIX%%/bin/node"
 
 start_precmd=typerelay_server_precmd
 
@@ -37,6 +38,7 @@ typerelay_server_precmd()
 	cd "%%PREFIX%%/typerelay-server/apps/server" || return 1
 	install -d -o www -g www -m 0755 /data/editor
 	chown -R www:www /data/editor
+	pkill -f "scripts/start.js" 2>/dev/null || true
 	if [ -f "${pidfile}" ] && ! kill -0 "$(cat "${pidfile}" 2>/dev/null)" 2>/dev/null; then
 		rm -f "${pidfile}"
 	fi
