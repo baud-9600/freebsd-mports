@@ -37,6 +37,9 @@ typerelay_server_precmd()
 	cd "%%PREFIX%%/typerelay-server/apps/server" || return 1
 	install -d -o www -g www -m 0755 /data/editor
 	chown -R www:www /data/editor
+	[ -f /var/log/typerelay-server.log ] || \
+		install -o www -g www -m 0640 /dev/null /var/log/typerelay-server.log
+	chown www:www /var/log/typerelay-server.log
 	[ -d "${pidfile%/*}" ] || install -d -o www -g www "${pidfile%/*}"
 	if [ -f "${typerelay_server_env_file}" ]; then
 		set -a
