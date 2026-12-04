@@ -7,11 +7,11 @@ MAINTAINER=	mk@asdfghasdfgh.de
 COMMENT=	TypeRelay server component (Node.js)
 WWW=		https://typerelay.com
 
-MASTER_SITES=	github=https://github.com/typerelay/typerelay/archive/refs/heads/ \
-		local=https://pkg.asdfghasdfgh.de/packages/
-DISTFILES=	develop.tar.gz:github \
-		typerelay-server-nodemodules-${PORTVERSION}.tar.gz:local \
-		typerelay-template.wasm:local
+MASTER_SITES=	https://github.com/typerelay/typerelay/archive/refs/heads/ \
+		https://pkg.asdfghasdfgh.de/packages/
+DISTFILES=	develop.tar.gz \
+		typerelay-server-nodemodules-${PORTVERSION}.tar.gz \
+		typerelay-template.wasm
 DISTNAME=	typerelay-develop
 
 LICENSE=	AGPLv3
