@@ -1,4 +1,4 @@
-etc/typerelay-server/typerelay-server.env
+@sample etc/typerelay-server/typerelay-server.env.sample
 typerelay-server/apps/server/Dockerfile
 typerelay-server/apps/server/admin.js
 typerelay-server/apps/server/ai/index.js

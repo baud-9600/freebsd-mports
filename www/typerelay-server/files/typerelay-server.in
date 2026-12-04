@@ -37,6 +37,7 @@ typerelay_server_precmd()
 	# is resolved from the working directory, so change into the app.
 	cd "%%PREFIX%%/typerelay-server/apps/server" || return 1
 	install -d -o www -g www -m 0755 /data/editor
+	chown -R www:www /data/editor
 	[ -d "${pidfile%/*}" ] || install -d -o www -g www "${pidfile%/*}"
 	if [ -f "${typerelay_server_env_file}" ]; then
 		set -a

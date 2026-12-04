@@ -1,6 +1,6 @@
 PORTNAME=	typerelay-server
 PORTVERSION=	0.6.0
-PORTREVISION=	7
+PORTREVISION=	8
 CATEGORIES=	www
 
 MAINTAINER=	mk@asdfghasdfgh.de
@@ -46,6 +46,6 @@ do-install:
 		${STAGEDIR}${PREFIX}/typerelay-server
 	${MKDIR} ${STAGEDIR}${ETCDIR}
 	${INSTALL_DATA} ${FILESDIR}/config.env.sample \
-		${STAGEDIR}${ETCDIR}/typerelay-server.env
+		${STAGEDIR}${ETCDIR}/typerelay-server.env.sample
 
 .include <bsd.port.mk>
