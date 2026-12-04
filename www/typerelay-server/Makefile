@@ -1,7 +1,6 @@
 PORTNAME=	typerelay-server
 PORTVERSION=	0.6.0
-PORTREVISION=	6
-PLIST=		${WRKDIR}/pkg-plist
+PORTREVISION=	7
 CATEGORIES=	www
 
 MAINTAINER=	mk@asdfghasdfgh.de
@@ -48,9 +47,5 @@ do-install:
 	${MKDIR} ${STAGEDIR}${ETCDIR}
 	${INSTALL_DATA} ${FILESDIR}/config.env.sample \
 		${STAGEDIR}${ETCDIR}/typerelay-server.env
-
-post-install:
-	@cd ${STAGEDIR}${PREFIX} && ${FIND} . \( -type f -o -type l \) | \
-		${SED} -e 's|^\./||' | ${SORT} > ${WRKDIR}/pkg-plist
 
 .include <bsd.port.mk>
