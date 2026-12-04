@@ -3,3 +3,5 @@ SHA256 (develop.tar.gz) = 8c93cfdea485b3799bfe95f55926d0aedc18fdc5b4c624eb23d258
 SIZE (develop.tar.gz) = 4486560
 SHA256 (typerelay-server-nodemodules-0.6.0.tar.gz) = 7796e2c2570fae20be3d6a248daa2c72304fff6f7ff77fdb55c56d13ff8e3274
 SIZE (typerelay-server-nodemodules-0.6.0.tar.gz) = 109244160
+SHA256 (typerelay-template.wasm) = 44a4a1fb48167f7b11b4cb2de807fe6e5c807ab4fbc289ddd985c299dfa78d11
+SIZE (typerelay-template.wasm) = 3059746

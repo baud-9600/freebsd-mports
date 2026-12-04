@@ -1,15 +1,17 @@
 PORTNAME=	typerelay-server
 PORTVERSION=	0.6.0
-PORTREVISION=	2
+PORTREVISION=	3
 CATEGORIES=	www
 
 MAINTAINER=	mk@asdfghasdfgh.de
 COMMENT=	TypeRelay server component (Node.js)
 WWW=		https://typerelay.com
 
-MASTER_SITES=	https://github.com/typerelay/typerelay/archive/refs/heads/
-DISTFILES=	develop.tar.gz \
-		typerelay-server-nodemodules-${PORTVERSION}.tar.gz
+MASTER_SITES=	github=https://github.com/typerelay/typerelay/archive/refs/heads/ \
+		local=https://pkg.asdfghasdfgh.de/packages/
+DISTFILES=	develop.tar.gz:github \
+		typerelay-server-nodemodules-${PORTVERSION}.tar.gz:local \
+		typerelay-template.wasm:local
 DISTNAME=	typerelay-develop
 
 LICENSE=	AGPLv3
@@ -36,6 +38,9 @@ do-install:
 		-C ${STAGEDIR}${PREFIX}/typerelay-server
 	cd ${WRKSRC} && ${COPYTREE_SHARE} apps/server \
 		${STAGEDIR}${PREFIX}/typerelay-server
+	${MKDIR} ${STAGEDIR}${PREFIX}/share/typerelay
+	${INSTALL_DATA} ${DISTDIR}/typerelay-template.wasm \
+		${STAGEDIR}${PREFIX}/share/typerelay/template.wasm
 	${INSTALL_DATA} ${WRKSRC}/pnpm-workspace.yaml \
 		${STAGEDIR}${PREFIX}/typerelay-server
 	${MKDIR} ${STAGEDIR}${ETCDIR}
