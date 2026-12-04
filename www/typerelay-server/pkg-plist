@@ -45391,6 +45391,4 @@ typerelay-server/node_modules/.pnpm/zwitch@2.0.4/node_modules/zwitch/license
 typerelay-server/node_modules/.pnpm/zwitch@2.0.4/node_modules/zwitch/package.json
 typerelay-server/node_modules/.pnpm/zwitch@2.0.4/node_modules/zwitch/readme.md
 typerelay-server/pnpm-workspace.yaml
-@dir typerelay-server/node_modules/.pnpm/esbuild@0.21.5/node_modules/esbuild/node_modules/.tmp
-@dir typerelay-server/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/node_modules/.tmp
 share/typerelay/template.wasm
