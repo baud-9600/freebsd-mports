@@ -49,6 +49,7 @@ do-install:
 	${INSTALL_SCRIPT} ${WRKDIR}/thelounge-cli ${STAGEDIR}${PREFIX}/bin/thelounge
 
 post-install:
+	@${ECHO_CMD} "bin/thelounge" >> ${TMPPLIST}
 	${FIND} -s ${STAGEDIR}${THELOUNGE_ROOT} -not -type d | ${SORT} | \
 		${SED} -e 's#^${STAGEDIR}${PREFIX}/##' >> ${TMPPLIST}
 	@${ECHO_CMD} "@dir(thelounge,thelounge,0750) ${THELOUNGE_DBDIR}" >> ${TMPPLIST}

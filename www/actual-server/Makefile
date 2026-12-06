@@ -55,6 +55,7 @@ do-install:
 	${INSTALL_SCRIPT} ${WRKDIR}/actual-server ${STAGEDIR}${PREFIX}/bin/actual-server
 
 post-install:
+	@${ECHO_CMD} "bin/actual-server" >> ${TMPPLIST}
 	${FIND} -s ${STAGEDIR}${ACTUAL_HOME} -not -type d | ${SORT} | \
 		${SED} -e 's#^${STAGEDIR}${PREFIX}/##' >> ${TMPPLIST}
 	@${ECHO_CMD} "@dir(actual,actual,0750) ${ACTUAL_DBDIR}" >> ${TMPPLIST}
