@@ -1,0 +1,39 @@
+#!/bin/sh
+
+# PROVIDE: actualserver
+# REQUIRE: LOGIN DAEMON NETWORKING
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name=actualserver
+rcvar=actualserver_enable
+
+load_rc_config ${name}
+
+: ${actualserver_enable:=NO}
+: ${actualserver_user:=actual}
+: ${actualserver_data_dir:="%%ACTUAL_DBDIR%%"}
+: ${actualserver_log_dir:="%%ACTUAL_LOGDIR%%"}
+: ${actualserver_host:=0.0.0.0}
+: ${actualserver_port:=5006}
+: ${actualserver_node:="%%PREFIX%%/bin/node"}
+: ${actualserver_home:="%%ACTUAL_HOME%%"}
+
+pidfile="${actualserver_data_dir}/${name}.pid"
+logfile="${actualserver_log_dir}/${name}.log"
+
+procname="${actualserver_node}"
+
+required_files="${actualserver_home}/build/bin/actual-server.js"
+
+command="/usr/sbin/daemon"
+command_args="-p ${pidfile} -f -o ${logfile} \
+	/usr/bin/env NODE_ENV=production \
+	ACTUAL_DATA_DIR=${actualserver_data_dir} \
+	ACTUAL_PORT=${actualserver_port} \
+	ACTUAL_HOSTNAME=${actualserver_host} \
+	${actualserver_node} \
+	${required_files}"
+
+run_rc_command "$1"

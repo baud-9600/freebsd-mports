@@ -1,0 +1,7 @@
+The Lounge is a modern web IRC client that stays connected while the
+browser is closed. It keeps the IRC connections on the server, stores
+messages locally and lets multiple users and devices share the same
+session.
+
+This port installs the server and the bundled web client. Accounts are
+managed with the thelounge command-line tool.

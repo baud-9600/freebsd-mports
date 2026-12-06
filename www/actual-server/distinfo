@@ -1,0 +1,5 @@
+TIMESTAMP = 1796599200
+SHA256 (sync-server-26.12.0.tgz) = 427df674c55538d89cace8f00cfe69b3ba051fbbebbebb4d9f707304f23fa612
+SIZE (sync-server-26.12.0.tgz) = 201866
+SHA256 (actual-server-nodemodules-26.12.0.tar.xz) = 4fb501c8857150f8d91dc7d65169f6f7061d81f42c315c5fee260ea0bc34930a
+SIZE (actual-server-nodemodules-26.12.0.tar.xz) = 26079228

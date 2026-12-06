@@ -1,0 +1,33 @@
+#!/bin/sh
+
+# PROVIDE: thelounge
+# REQUIRE: LOGIN DAEMON NETWORKING
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name=thelounge
+rcvar=thelounge_enable
+
+load_rc_config ${name}
+
+: ${thelounge_enable:=NO}
+: ${thelounge_user:=thelounge}
+: ${thelounge_data_dir:="%%THELOUNGE_DBDIR%%"}
+: ${thelounge_log_dir:="%%THELOUNGE_LOGDIR%%"}
+: ${thelounge_node:="%%PREFIX%%/bin/node"}
+: ${thelounge_home:="%%THELOUNGE_ROOT%%"}
+
+pidfile="${thelounge_data_dir}/${name}.pid"
+logfile="${thelounge_log_dir}/${name}.log"
+
+procname="${thelounge_node}"
+required_files="${thelounge_home}/index.js"
+
+command="/usr/sbin/daemon"
+command_args="-p ${pidfile} -f -o ${logfile} \
+	/usr/bin/env THELOUNGE_HOME=${thelounge_data_dir} \
+	NODE_ENV=production \
+	${thelounge_node} ${thelounge_home}/index.js start"
+
+run_rc_command "$1"

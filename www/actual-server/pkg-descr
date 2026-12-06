@@ -1,0 +1,7 @@
+Actual Budget is a local-first personal finance tool. This port installs
+the sync server: it stores the budget files, serves the web client and
+lets the Actual desktop and mobile apps sync against it. Bank sync and
+multi-user support come from the same server.
+
+The server keeps everything in one directory: the account database,
+budget files, uploaded files and its own config.json.

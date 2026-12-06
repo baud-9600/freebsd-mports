@@ -1,0 +1,19 @@
+The Lounge has been installed.
+
+Create the first user, then enable the service:
+
+  thelounge add <username>
+  sysrc thelounge_enable=YES
+  service thelounge start
+
+The web interface listens on port 9000 and is reached at
+http://<host>:9000/. The first start writes a configuration file to
+%%THELOUNGE_DBDIR%%/config.js (listen address, port, TLS, themes and
+more are set there); restart the service after editing it.
+
+All state, including the user accounts, message history and uploaded
+files, lives in %%THELOUNGE_DBDIR%%. Back up that directory: it is the
+only thing needed to restore the server.
+
+The bundled node_modules were built for Node 24; "thelounge install"
+works for themes and packages without a native addon.

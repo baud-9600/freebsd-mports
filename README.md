@@ -15,6 +15,8 @@ FreeBSD ports overlay used by the Sylve jails on `srv01`.
 | `sysutils/anytype` | 1.4.3-2026-04-21 | self-hosted Anytype sync server |
 | `sysutils/grub2-bhyve` | | overlay patch for the port in the main tree |
 | `www/opodsync` | 0.5.3 | minimalist GPodder-compatible podcast sync server |
+| `irc/thelounge` | 4.5.2 | The Lounge web IRC client (Node 24); data in `/var/db/thelounge` |
+| `www/actual-server` | 26.12.0 | Actual Budget sync server (Node 24); data in `/var/db/actual` |
 | `www/typerelay-server` | 0.6.0_15 | TypeRelay sync/API server; pulls www/node24, optional MongoDB, bundled node_modules and editor wasm |
 | `comms/zigbee2mqtt` | 2.14.0_1 | WIP: the main-tree origin is expired; it uses Node 24 and a FreeBSD-specific npm cache |
 
