@@ -2,19 +2,19 @@ Actual Budget sync server has been installed.
 
 Enable and start it:
 
-  sysrc actualserver_enable=YES
-  service actualserver start
+  sysrc actualbudget_enable=YES
+  service actualbudget start
 
 The web interface listens on port 5006 by default; open
 http://<host>:5006/ to set the server password and create the
 first budget. The port address, bind address and data directory can be
-changed in /etc/rc.conf with actualserver_port, actualserver_host and
-actualserver_data_dir.
+changed in /etc/rc.conf with actualbudget_port, actualbudget_host and
+actualbudget_data_dir.
 
 All state lives under %%ACTUAL_DBDIR%% (SQLite database, budget files,
 uploads and config.json). Back up that directory; it is the only thing
 needed to restore the server.
 
-The service runs as the "actual" user. The process needs roughly a minute
+The service runs as the "actualbudget" user. The process needs roughly a minute
 to start because the bundled date-fns module takes a long time to load; a
 connection refused right after boot is expected.

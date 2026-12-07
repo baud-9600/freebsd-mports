@@ -2,8 +2,7 @@ PORTNAME=	thelounge
 DISTVERSION=	4.5.2
 CATEGORIES=	irc
 MASTER_SITES=	https://pkg.asdfghasdfgh.de/packages/
-DISTFILES=	thelounge-${DISTVERSION}.tgz \
-		thelounge-nodemodules-${DISTVERSION}.tar.xz
+DISTFILES=	thelounge-${DISTVERSION}.tgz
 EXTRACT_ONLY=	thelounge-${DISTVERSION}.tgz
 
 MAINTAINER=	mk@asdfghasdfgh.de
@@ -16,8 +15,8 @@ LICENSE_FILE=	${WRKSRC}/LICENSE
 USES=		nodejs:24
 USE_RC_SUBR=	thelounge
 
-NO_BUILD=	yes
-NO_ARCH=	yes
+BUILD_DEPENDS=	git:devel/git \
+		npm${NODEJS_SUFFIX}>0:www/npm${NODEJS_SUFFIX}
 
 USERS=		thelounge
 GROUPS=		thelounge
@@ -33,17 +32,21 @@ SUB_LIST=	THELOUNGE_ROOT=${THELOUNGE_ROOT} \
 		THELOUNGE_DBDIR=${THELOUNGE_DBDIR} \
 		THELOUNGE_LOGDIR=${THELOUNGE_LOGDIR}
 
-# The npm release tarball carries the compiled server and web client; the
-# dependency tree is packaged separately so that the build needs no network.
-#
-# To regenerate the node_modules tarball after a version bump:
-#   npm install --omit=dev --allow-git=all --dangerously-allow-all-scripts
-#   tar -cJf thelounge-nodemodules-${DISTVERSION}.tar.xz node_modules
+MAKE_ENV+=	HOME=${WRKDIR} \
+		npm_config_cache=${WRKDIR}/.npm \
+		npm_config_audit=false \
+		npm_config_fund=false
+
+# irc-framework is a git dependency upstream; npm(1) refuses git sources
+# unless explicitly allowed.
+do-build:
+	${CP} ${FILESDIR}/package-lock.json ${WRKSRC}/
+	cd ${WRKSRC} && ${SETENV} ${MAKE_ENV} \
+		${LOCALBASE}/bin/npm ci --omit=dev --no-audit --no-fund \
+		--allow-git=all --dangerously-allow-all-scripts
 
 do-install:
 	${MKDIR} ${STAGEDIR}${THELOUNGE_ROOT}
-	${TAR} xf ${DISTDIR}/thelounge-nodemodules-${DISTVERSION}.tar.xz \
-		-C ${STAGEDIR}${THELOUNGE_ROOT}
 	cd ${WRKSRC} && ${COPYTREE_SHARE} . ${STAGEDIR}${THELOUNGE_ROOT}
 	${MKDIR} ${STAGEDIR}${THELOUNGE_DBDIR} ${STAGEDIR}${THELOUNGE_LOGDIR}
 	${INSTALL_SCRIPT} ${WRKDIR}/thelounge-cli ${STAGEDIR}${PREFIX}/bin/thelounge

@@ -1,5 +1,3 @@
 TIMESTAMP = 1796601000
 SHA256 (thelounge-4.5.2.tgz) = 482fc732e71135211da876f1f5e819e6d24f8ea09286e939a847ca51b9d5e983
 SIZE (thelounge-4.5.2.tgz) = 1036154
-SHA256 (thelounge-nodemodules-4.5.2.tar.xz) = 322b3a6fcbf02f6e91b777f7969c0d19b30160b18549eec619afc331e64e9041
-SIZE (thelounge-nodemodules-4.5.2.tar.xz) = 5539048

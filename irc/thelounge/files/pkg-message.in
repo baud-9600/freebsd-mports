@@ -6,6 +6,9 @@ Create the first user, then enable the service:
   sysrc thelounge_enable=YES
   service thelounge start
 
+The Lounge reads the user database at startup: run "service thelounge
+restart" after thelounge add/remove.
+
 The web interface listens on port 9000 and is reached at
 http://<host>:9000/. The first start writes a configuration file to
 %%THELOUNGE_DBDIR%%/config.js (listen address, port, TLS, themes and

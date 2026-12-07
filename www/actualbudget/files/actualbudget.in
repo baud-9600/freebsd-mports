@@ -1,0 +1,39 @@
+#!/bin/sh
+
+# PROVIDE: actualbudget
+# REQUIRE: LOGIN DAEMON NETWORKING
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name=actualbudget
+rcvar=actualbudget_enable
+
+load_rc_config ${name}
+
+: ${actualbudget_enable:=NO}
+: ${actualbudget_user:=actualbudget}
+: ${actualbudget_data_dir:="%%ACTUAL_DBDIR%%"}
+: ${actualbudget_log_dir:="%%ACTUAL_LOGDIR%%"}
+: ${actualbudget_host:=0.0.0.0}
+: ${actualbudget_port:=5006}
+: ${actualbudget_node:="%%PREFIX%%/bin/node"}
+: ${actualbudget_home:="%%ACTUAL_HOME%%"}
+
+pidfile="${actualbudget_data_dir}/${name}.pid"
+logfile="${actualbudget_log_dir}/${name}.log"
+
+procname="${actualbudget_node}"
+
+required_files="${actualbudget_home}/build/bin/actual-server.js"
+
+command="/usr/sbin/daemon"
+command_args="-p ${pidfile} -f -o ${logfile} \
+	/usr/bin/env NODE_ENV=production \
+	ACTUAL_DATA_DIR=${actualbudget_data_dir} \
+	ACTUAL_PORT=${actualbudget_port} \
+	ACTUAL_HOSTNAME=${actualbudget_host} \
+	${actualbudget_node} \
+	${required_files}"
+
+run_rc_command "$1"

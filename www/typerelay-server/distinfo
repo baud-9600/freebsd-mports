@@ -1,7 +1,5 @@
 TIMESTAMP = 1796288400
 SHA256 (develop.tar.gz) = 8c93cfdea485b3799bfe95f55926d0aedc18fdc5b4c624eb23d258f51a803eeb
 SIZE (develop.tar.gz) = 4486560
-SHA256 (typerelay-server-nodemodules-0.6.0.tar.gz) = 344fc03b1134e20aafe47fb4b04d3388eb5c2c72d50a0189593dddd403b41384
-SIZE (typerelay-server-nodemodules-0.6.0.tar.gz) = 412528496
 SHA256 (typerelay-template.wasm) = 44a4a1fb48167f7b11b4cb2de807fe6e5c807ab4fbc289ddd985c299dfa78d11
 SIZE (typerelay-template.wasm) = 3059746
