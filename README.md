@@ -52,11 +52,12 @@ options.
 
 ## Local UID/GID
 
-`net-p2p/slskd` uses UID/GID 789. The `UIDs` and `GIDs` files in this repo are
-intended to be copied to the poudriere environment (for example
-`/usr/local/etc/poudriere-UIDs` and `/usr/local/etc/poudriere-GIDs`) and copied
-into the build jail by an executable poudriere hook. They are deliberately not
-added to the host's `passwd`/`group` databases.
+`net-p2p/slskd` uses UID/GID 789, `www/actualbudget` 786 and `irc/thelounge`
+787. The `UIDs` and `GIDs` files in this repo are intended to be copied to the
+poudriere environment (for example `/usr/local/etc/poudriere-UIDs` and
+`/usr/local/etc/poudriere-GIDs`) and copied into the build jail by an executable
+poudriere hook. They are deliberately not added to the host's `passwd`/`group`
+databases.
 
 ## Technitium
 
