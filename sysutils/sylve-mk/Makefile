@@ -43,6 +43,9 @@ DISTFILES=	CSMWrap.iso.gz:assets \
 		CSMWrap-build-manifest.json:assets \
 		sylve-web-assets.tar.gz:assets
 
+# The CSMWrap helper is copied into the tree as-is; neither file is an archive.
+EXTRACT_ONLY=	${DISTFILES:NCSMWrap*:C/:.*//}
+
 GO_TARGET=	./cmd/sylve
 
 GH_TUPLE=	\
