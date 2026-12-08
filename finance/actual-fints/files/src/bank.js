@@ -166,6 +166,14 @@ export class Bank {
     return this.client.config.bankingInformation?.upd?.bankAccounts ?? [];
   }
 
+  tanMethods() {
+    return this.client.config.availableTanMethods ?? [];
+  }
+
+  selectedTanMethod() {
+    return this.client.config.selectedTanMethod ?? null;
+  }
+
   // The bank may answer with a decoupled approval instead of data; poll until
   // the user confirms in the app or the timeout passes.
   async handleTan(response, log, continueWith) {

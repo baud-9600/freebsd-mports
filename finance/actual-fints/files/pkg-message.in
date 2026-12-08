@@ -30,8 +30,10 @@ Before the first run:
    The first command lists the Actual accounts with their ids, the second the
    accounts the bank delivers over FinTS, with IBAN and account number. A
    credit card account usually has no IBAN; map it with accountNumber instead
-   of iban. Set since to the day after the last hand-imported transaction and
-   check with
+   of iban. `actual-fints tan` shows which TAN methods the bank offers; a
+   decoupled method (VR SecureGo plus) needs no generator and no card, a plain
+   TAN method needs one typed in per dialog and cannot run unattended. Set
+   since to the day after the last hand-imported transaction and check with
 
      su -m actualbudget -c 'HOME=/var/db/actual-fints actual-fints sync --dry-run'
 

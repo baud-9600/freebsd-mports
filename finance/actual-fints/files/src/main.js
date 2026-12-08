@@ -83,6 +83,28 @@ async function commandAccounts(options) {
   return EXIT.ok;
 }
 
+async function commandTan(options) {
+  const config = loadConfig(options.config);
+  const bank = new Bank(config.bank, join(config.actual.dataDir, 'state.json'));
+  await bank.prepare(message => options.verbose && log(message));
+
+  const selected = bank.selectedTanMethod();
+  for (const method of bank.tanMethods()) {
+    const media = method.activeTanMedia?.length ? method.activeTanMedia.join(',') : '-';
+    console.log(
+      [
+        method.id,
+        method.name,
+        method.decoupled ? 'decoupled' : 'tan',
+        method.id === selected?.id ? 'selected' : '',
+        media,
+      ].join('\t'),
+    );
+  }
+  if (bank.tanMethods().length === 0) log('the bank reported no TAN method');
+  return EXIT.ok;
+}
+
 async function commandActualAccounts(options) {
   const config = loadConfig(options.config);
   const accounts = await withBudget(config.actual, api => api.getAccounts());
@@ -160,9 +182,10 @@ async function main() {
 
   try {
     if (options.command === 'accounts') return await commandAccounts(options);
+    if (options.command === 'tan') return await commandTan(options);
     if (options.command === 'actual-accounts') return await commandActualAccounts(options);
     if (options.command === 'sync') return await commandSync(options);
-    console.error(`error: unknown command ${options.command} (sync, accounts, actual-accounts)`);
+    console.error(`error: unknown command ${options.command} (sync, accounts, tan, actual-accounts)`);
     return EXIT.config;
   } catch (error) {
     if (error instanceof ConfigError) {
