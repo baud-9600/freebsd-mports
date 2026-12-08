@@ -1,27 +1,42 @@
 PORTNAME=	actual-fints
 DISTVERSION=	0.1.0
 CATEGORIES=	finance
-MASTER_SITES=	https://pkg.asdfghasdfgh.de/packages/distfiles/
-DISTNAME=	${PORTNAME}-${DISTVERSION}
-EXTRACT_SUFX=	.tgz
-
 MAINTAINER=	mk@asdfghasdfgh.de
 COMMENT=	Import FinTS (HBCI) transactions into Actual Budget
 WWW=		https://github.com/baud-9600/freebsd-mports
 
 LICENSE=	MIT
-LICENSE_FILE=	${WRKSRC}/LICENSE
+LICENSE_FILE=	${FILESDIR}/LICENSE
 
-# node_modules ships inside the distfile: the build jails have no network, so
-# npm ci cannot run here. files/make-distfile.sh regenerates the tarball.
-USES=		nodejs:24
+# The sources live in files/ because this is an overlay-only tool: no
+# distfile, no upstream release to fetch. better-sqlite3 (pulled in by
+# @actual-app/api) has no FreeBSD prebuild and compiles with node-gyp during
+# npm ci, hence the compiler and python build dependencies.
+USES=		nodejs:24 compiler:c++17-lang python:build
+BUILD_DEPENDS=	gmake:devel/gmake \
+		npm${NODEJS_SUFFIX}>0:www/npm${NODEJS_SUFFIX}
 
 NO_ARCH=	yes
+NO_WRKSUBDIR=	yes
+WRKSRC=		${WRKDIR}/actual-fints
 
 SUB_FILES=	actual-fints actual-fints.periodic pkg-message
 SUB_LIST=	ACTUAL_FINTS_DATADIR=${PREFIX}/share/actual-fints
 
+MAKE_ENV+=	HOME=${WRKDIR} \
+		npm_config_cache=${WRKDIR}/.npm \
+		npm_config_nodedir=${PREFIX} \
+		npm_config_python=${PYTHON_CMD} \
+		npm_config_jobs=${MAKE_JOBS_NUMBER} \
+		npm_config_audit=false \
+		npm_config_fund=false
+
 do-build:
+	${MKDIR} ${WRKSRC}
+	cd ${FILESDIR} && ${COPYTREE_SHARE} "package.json package-lock.json src test" ${WRKSRC}/
+	cd ${WRKSRC} && ${SETENV} ${MAKE_ENV} \
+		${LOCALBASE}/bin/npm ci --omit=dev --no-audit --no-fund \
+		--dangerously-allow-all-scripts
 	cd ${WRKSRC} && ${LOCALBASE}/bin/node --test test/*.test.js
 
 do-install:
