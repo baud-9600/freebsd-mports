@@ -95,7 +95,7 @@ async function commandTan(options) {
       [
         method.id,
         method.name,
-        method.decoupled ? 'decoupled' : 'tan',
+        method.isDecoupled ? 'decoupled' : 'tan',
         method.id === selected?.id ? 'selected' : '',
         media,
       ].join('\t'),

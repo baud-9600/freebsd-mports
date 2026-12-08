@@ -11,6 +11,9 @@ export class TanTimeout extends Error {}
 
 const TAN_POLL_MS = 5000;
 
+// TanMediaRequirement from the FinTS BPD: 0 not allowed, 1 optional, 2 required.
+const TAN_MEDIA_REQUIRED = 2;
+
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 // Prefer the app based method when the bank offers several: it is the only one
@@ -34,7 +37,7 @@ export function chooseTanMethod(methods, wanted) {
 
   if (methods.length === 1) return methods[0];
 
-  const decoupled = methods.filter(method => method.decoupled);
+  const decoupled = methods.filter(method => method.isDecoupled);
   if (decoupled.length === 1) return decoupled[0];
 
   throw new BankError(`bank offers several TAN methods, set bank.tanMethod. Available: ${listTanMethods(methods)}`);
@@ -120,7 +123,7 @@ export class Bank {
 
       const method = chooseTanMethod(this.client.config.availableTanMethods, this.config.tanMethod);
       this.client.selectTanMethod(method.id);
-      if (method.tanMediaRequirement === 'Required') {
+      if (method.tanMediaRequirement === TAN_MEDIA_REQUIRED) {
         this.selectTanMedia(method);
       }
       log(`using TAN method ${method.id} (${method.name})`);
@@ -133,7 +136,7 @@ export class Bank {
 
     const method = chooseTanMethod(this.client.config.availableTanMethods, this.config.tanMethod);
     this.client.selectTanMethod(method.id);
-    if (method.tanMediaRequirement === 'Required' && !this.state.tanMedia) {
+    if (method.tanMediaRequirement === TAN_MEDIA_REQUIRED && !this.state.tanMedia) {
       this.selectTanMedia(method);
     }
   }
