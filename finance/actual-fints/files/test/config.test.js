@@ -64,6 +64,27 @@ test('rejects the same IBAN twice', () => {
   );
 });
 
+test('accepts an account number for a card account', () => {
+  const config = parseConfig(raw({ root: { accounts: [
+    { accountNumber: '0001234567', accountId: 'a1', since: '2026-01-01' },
+  ] } }));
+  assert.equal(config.accounts[0].iban, null);
+  assert.equal(config.accounts[0].accountNumber, '0001234567');
+});
+
+test('rejects a mapping with both identifiers or none', () => {
+  assert.throws(
+    () => parseConfig(raw({ root: { accounts: [
+      { iban: 'DE74830944950113497305', accountNumber: '123', accountId: 'a1' },
+    ] } })),
+    /either iban or accountNumber/,
+  );
+  assert.throws(
+    () => parseConfig(raw({ root: { accounts: [{ accountId: 'a1' }] } })),
+    /either iban or accountNumber/,
+  );
+});
+
 test('rejects a config without credentials', () => {
   assert.throws(() => parseConfig(raw({ actual: { apiKey: undefined } })), /apiKey or actual.password/);
 });

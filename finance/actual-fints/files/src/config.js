@@ -46,13 +46,21 @@ export function parseConfig(raw) {
   }
   const seen = new Set();
   for (const [index, entry] of accounts.entries()) {
-    const iban = requireString(entry, 'iban', `accounts[${index}]`).toUpperCase();
-    requireString(entry, 'accountId', `accounts[${index}]`);
-    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban)) {
-      fail(`accounts[${index}].iban looks invalid: ${iban}`);
+    const path = `accounts[${index}]`;
+    requireString(entry, 'accountId', path);
+
+    const iban = entry.iban ? String(entry.iban).trim().toUpperCase() : null;
+    const accountNumber = entry.accountNumber ? String(entry.accountNumber).trim() : null;
+    if ((iban ? 1 : 0) + (accountNumber ? 1 : 0) !== 1) {
+      fail(`${path} needs either iban or accountNumber`);
     }
-    if (seen.has(iban)) fail(`accounts[${index}].iban is listed twice`);
-    seen.add(iban);
+    if (iban && !/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban)) {
+      fail(`${path}.iban looks invalid: ${iban}`);
+    }
+
+    const key = iban ? `iban:${iban}` : `number:${accountNumber.replace(/^0+/, '')}`;
+    if (seen.has(key)) fail(`${path} is listed twice`);
+    seen.add(key);
   }
 
   return {
@@ -75,7 +83,8 @@ export function parseConfig(raw) {
       dataDir: actual.dataDir ?? DEFAULTS.dataDir,
     },
     accounts: accounts.map(entry => ({
-      iban: entry.iban.toUpperCase(),
+      iban: entry.iban ? String(entry.iban).trim().toUpperCase() : null,
+      accountNumber: entry.accountNumber ? String(entry.accountNumber).trim() : null,
       accountId: entry.accountId,
       since: entry.since ?? null,
     })),

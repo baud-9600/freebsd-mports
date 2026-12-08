@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import { FinTSClient, FinTSConfig } from 'lib-fints';
 
 import { payeeOf } from './convert.js';
+import { findAccountIn } from './match.js';
 
 export class BankError extends Error {}
 export class TanTimeout extends Error {}
@@ -151,12 +152,12 @@ export class Bank {
     throw new BankError(`bank.tanMedia is required, available: ${names.join(', ') || 'none'}`);
   }
 
-  findAccount(iban) {
+  findAccount(mapping) {
     const accounts = this.client.config.bankingInformation?.upd?.bankAccounts ?? [];
-    const wanted = iban.replace(/\s+/g, '').toUpperCase();
-    const match = accounts.find(account => (account.iban ?? '').toUpperCase() === wanted);
+    const match = findAccountIn(accounts, mapping);
     if (!match) {
-      throw new BankError(`IBAN ${iban} is not among the bank's accounts. Known: ${describeAccounts(accounts)}`);
+      const label = mapping.iban ?? mapping.accountNumber;
+      throw new BankError(`account ${label} is not among the bank's accounts. Known: ${describeAccounts(accounts)}`);
     }
     return match;
   }

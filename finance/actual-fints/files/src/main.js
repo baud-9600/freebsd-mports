@@ -107,18 +107,19 @@ async function commandSync(options) {
   const results = await withBudget(config.actual, async api => {
     const collected = [];
     for (const mapping of config.accounts) {
-      const account = bank.findAccount(mapping.iban);
+      const label = mapping.iban ?? mapping.accountNumber;
+      const account = bank.findAccount(mapping);
       const from = fromDate(mapping, config, options);
-      log(`${mapping.iban}: fetching since ${isoDate(from)}`);
+      log(`${label}: fetching since ${isoDate(from)}`);
 
       const response = await bank.statements(account, from, new Date(), message => log(message));
-      const archived = archive(config, mapping.iban, response.rawDocuments);
-      if (archived) log(`${mapping.iban}: archived ${archived} statement document(s)`);
+      const archived = archive(config, label, response.rawDocuments);
+      if (archived) log(`${label}: archived ${archived} statement document(s)`);
 
       const { transactions, skipped } = toActualTransactions(
         response.statements.flatMap(statement => statement.transactions),
       );
-      if (skipped.length) log(`${mapping.iban}: skipped ${skipped.length} entry/entries without a usable date`);
+      if (skipped.length) log(`${label}: skipped ${skipped.length} entry/entries without a usable date`);
 
       const result = await api.importTransactions(mapping.accountId, transactions, {
         dryRun: options.dryRun,
@@ -130,8 +131,9 @@ async function commandSync(options) {
   });
 
   for (const result of results) {
+    const label = result.mapping.iban ?? result.mapping.accountNumber;
     log(
-      `${result.mapping.iban}: ${result.fetched} entries, ${result.added.length} added, ${result.updated.length} updated` +
+      `${label}: ${result.fetched} entries, ${result.added.length} added, ${result.updated.length} updated` +
         (result.errors?.length ? `, ${result.errors.length} error(s): ${JSON.stringify(result.errors[0])}` : ''),
     );
   }
