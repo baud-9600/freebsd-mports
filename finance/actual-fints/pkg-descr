@@ -1,0 +1,7 @@
+actual-fints reads transactions over FinTS/HBCI from a German bank and
+imports them into Actual Budget through its API. It is meant for accounts
+that the bank does not expose through PSD2, typically credit card and
+call money (Tagesgeld) accounts at a Volksbank/Raiffeisenbank.
+
+The import goes through Actual's own reconciliation: entries carry a bank
+reference as imported_id, so re-running never duplicates a transaction.

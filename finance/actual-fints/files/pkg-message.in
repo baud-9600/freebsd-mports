@@ -1,0 +1,49 @@
+actual-fints imports FinTS transactions into Actual Budget.
+
+Before the first run:
+
+1. Register a product with the German Banking Industry and put the id into
+   bank.productId of the config (https://www.fints.org/de/hersteller/produktregistrierung).
+   The bank rejects a dialog with an unregistered product.
+
+2. Credit card accounts have to be enabled for FinTS by the bank. Ask support
+   to unlock the card account for "HBCI/FinTS PIN/TAN"; without that the
+   account stays invisible.
+
+3. Copy the sample config and fill it in:
+
+     cp /usr/local/etc/actual-fints.json.sample /usr/local/etc/actual-fints.json
+     chown root:actualbudget /usr/local/etc/actual-fints.json
+     chmod 640 /usr/local/etc/actual-fints.json
+
+   The file holds the online banking PIN, and the tool refuses to read it when
+   other users can read it too.
+
+   The API key comes from Actual under Settings -> Security -> API keys, the
+   budget sync id from Settings -> Advanced -> Sync ID.
+
+4. Find the account ids:
+
+     su -m actualbudget -c 'HOME=/var/db/actual-fints actual-fints actual-accounts'
+     su -m actualbudget -c 'HOME=/var/db/actual-fints actual-fints accounts'
+
+   The first command lists the Actual accounts with their ids, the second the
+   accounts the bank delivers over FinTS. Map the two in accounts[].iban and
+   accounts[].accountId, set since to the day after the last hand-imported
+   transaction, and check with
+
+     su -m actualbudget -c 'HOME=/var/db/actual-fints actual-fints sync --dry-run'
+
+Importing merges into the existing ledger: an entry with a known bank
+reference is never added twice, matching entries are only marked cleared, and
+nothing already in the budget is deleted.
+
+The periodic hook /usr/local/etc/periodic/daily/actual-fints runs every day
+and imports at most once per month. A run that waits for an approval in the
+banking app and times out is retried the next day. Disable it in
+/etc/periodic.conf:
+
+  daily_actual_fints_enable="NO"
+
+The bank registration is cached in /var/db/actual-fints/state.json. Delete that
+file to make the tool register with the bank again.

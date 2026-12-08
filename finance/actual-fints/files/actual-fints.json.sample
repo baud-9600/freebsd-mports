@@ -1,0 +1,25 @@
+{
+  "bank": {
+    "url": "https://fints1.atruvia.de/cgi-bin/hbciservlet",
+    "bankId": "83094495",
+    "userId": "VR-NetKey oder Alias",
+    "pin": "Onlinebanking-PIN",
+    "productId": "Produkt-ID aus der DK-Registrierung",
+    "tanMethod": null,
+    "tanTimeoutSeconds": 300
+  },
+  "actual": {
+    "serverUrl": "http://127.0.0.1:5006",
+    "apiKey": "API-Key aus Actual",
+    "budgetSyncId": "Sync-ID des Budgets",
+    "dataDir": "/var/db/actual-fints"
+  },
+  "accounts": [
+    {
+      "iban": "DE00000000000000000000",
+      "accountId": "Actual-Konto-UUID",
+      "since": "2026-01-01"
+    }
+  ],
+  "lookbackDays": 45
+}

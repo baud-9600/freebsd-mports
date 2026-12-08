@@ -1,0 +1,2 @@
+#!/bin/sh
+exec %%PREFIX%%/bin/node %%ACTUAL_FINTS_DATADIR%%/src/main.js "$@"

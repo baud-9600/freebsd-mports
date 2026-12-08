@@ -1,0 +1,109 @@
+import { readFileSync, statSync } from 'node:fs';
+
+export class ConfigError extends Error {}
+
+const DEFAULTS = {
+  tanTimeoutSeconds: 300,
+  lookbackDays: 45,
+  productVersion: '1.0',
+  dataDir: '/var/db/actual-fints',
+};
+
+function fail(message) {
+  throw new ConfigError(message);
+}
+
+function requireString(obj, key, path) {
+  const value = obj?.[key];
+  if (typeof value !== 'string' || value.trim() === '') {
+    fail(`${path}.${key} is missing or empty`);
+  }
+  return value.trim();
+}
+
+// The bank uses this value to show which software reads the account, and
+// rejects a dialog when it is not registered with the DK.
+export function parseConfig(raw) {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+    fail('config must be a JSON object');
+  }
+
+  const bank = raw.bank;
+  if (!bank || typeof bank !== 'object') fail('bank section is missing');
+  if (!/^\d{8}$/.test(String(bank.bankId ?? ''))) {
+    fail('bank.bankId must be an 8 digit BLZ');
+  }
+
+  const actual = raw.actual;
+  if (!actual || typeof actual !== 'object') fail('actual section is missing');
+  if (!actual.apiKey && !actual.password) {
+    fail('actual.apiKey or actual.password is required');
+  }
+
+  const accounts = raw.accounts;
+  if (!Array.isArray(accounts) || accounts.length === 0) {
+    fail('accounts must list at least one mapping');
+  }
+  const seen = new Set();
+  for (const [index, entry] of accounts.entries()) {
+    const iban = requireString(entry, 'iban', `accounts[${index}]`).toUpperCase();
+    requireString(entry, 'accountId', `accounts[${index}]`);
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban)) {
+      fail(`accounts[${index}].iban looks invalid: ${iban}`);
+    }
+    if (seen.has(iban)) fail(`accounts[${index}].iban is listed twice`);
+    seen.add(iban);
+  }
+
+  return {
+    bank: {
+      url: requireString(bank, 'url', 'bank'),
+      bankId: String(bank.bankId),
+      userId: requireString(bank, 'userId', 'bank'),
+      pin: requireString(bank, 'pin', 'bank'),
+      productId: requireString(bank, 'productId', 'bank'),
+      productVersion: bank.productVersion ?? DEFAULTS.productVersion,
+      tanMethod: bank.tanMethod ?? null,
+      tanMedia: bank.tanMedia ?? null,
+      tanTimeoutSeconds: Number(bank.tanTimeoutSeconds ?? DEFAULTS.tanTimeoutSeconds),
+    },
+    actual: {
+      serverUrl: requireString(actual, 'serverUrl', 'actual').replace(/\/+$/, ''),
+      apiKey: actual.apiKey ?? null,
+      password: actual.password ?? null,
+      budgetSyncId: requireString(actual, 'budgetSyncId', 'actual'),
+      dataDir: actual.dataDir ?? DEFAULTS.dataDir,
+    },
+    accounts: accounts.map(entry => ({
+      iban: entry.iban.toUpperCase(),
+      accountId: entry.accountId,
+      since: entry.since ?? null,
+    })),
+    lookbackDays: Number(raw.lookbackDays ?? DEFAULTS.lookbackDays),
+    archiveDir: raw.archiveDir ?? null,
+  };
+}
+
+export function loadConfig(path) {
+  let text;
+  try {
+    text = readFileSync(path, 'utf8');
+  } catch (error) {
+    throw new ConfigError(`cannot read ${path}: ${error.message}`);
+  }
+
+  // The file holds the banking PIN, so a world readable mode is a real risk,
+  // not a style issue.
+  const mode = statSync(path).mode & 0o777;
+  if (mode & 0o077) {
+    throw new ConfigError(`${path} is readable by others (mode ${mode.toString(8)}), expected 0600 or 0640`);
+  }
+
+  let raw;
+  try {
+    raw = JSON.parse(text);
+  } catch (error) {
+    throw new ConfigError(`${path} is not valid JSON: ${error.message}`);
+  }
+  return parseConfig(raw);
+}

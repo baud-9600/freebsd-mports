@@ -10,6 +10,7 @@ FreeBSD ports overlay used by the Sylve jails on `srv01`.
 | `audio/py-beetcamp` | 0.26.0 | Bandcamp autotagger source for beets |
 | `dns/technitium` | 15.6.2_1 | .NET 10 (`lang/dotnet`); `/usr/local/technitium`, data in `/var/db/technitium` |
 | `editors/trelay` | 0.2.0 | unofficial TypeRelay CLI; daemon mode, rc.d sync service, protocol 6 |
+| `finance/actual-fints` | 0.1.0 | overlay-only tool: imports FinTS/HBCI transactions (credit card, Tagesgeld) into Actual Budget |
 | `multimedia/jellyfin` | 12.4_1 | overlay fix: match `libunwind-devel` by name (the `g…` package version does not satisfy `>0`) |
 | `net-p2p/slskd` | 0.26.2_1 | .NET 10, self-contained single-file build; fixed rc.d script |
 | `sysutils/anytype` | 1.4.3-2026-04-21 | self-hosted Anytype sync server |
@@ -49,6 +50,29 @@ poudriere bulk -j freebsd_15-1x64 -p HEAD -O overlay -z defaultopts -f /usr/loca
 The `defaultopts` set is optional. It is useful when the official package
 repository should be used for dependencies that were built with default port
 options.
+
+## actual-fints
+
+`finance/actual-fints` imports transactions over FinTS/HBCI into Actual
+Budget. The PSD2 interface that Actual uses through Enable Banking delivers
+only payment accounts at Volksbanken, so credit card and Tagesgeld accounts
+have no sync at all; FinTS does deliver them once the bank unlocks the card
+account for `HBCI/FinTS PIN/TAN`.
+
+The port installs `/usr/local/etc/periodic/daily/actual-fints`. It runs daily
+and imports at most once a month: the importer records the month it finished,
+and a run that timed out waiting for an approval in the banking app is retried
+the next day instead of a month later.
+
+```sh
+cp /usr/local/etc/actual-fints.json.sample /usr/local/etc/actual-fints.json
+chown root:actualbudget /usr/local/etc/actual-fints.json
+chmod 640 /usr/local/etc/actual-fints.json
+```
+
+Importing goes through `importTransactions`, so entries are matched against
+the existing ledger instead of appended: a known bank reference is never
+imported twice, matching rows are only marked cleared, nothing is deleted.
 
 ## Local UID/GID
 

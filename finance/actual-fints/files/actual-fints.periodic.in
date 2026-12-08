@@ -1,0 +1,25 @@
+#!/bin/sh
+#
+# Actual runs this from periodic daily, not monthly: the importer records the
+# month it finished, so after a successful run the rest of the month is a
+# no-op. A run that stopped because nobody approved the push message is
+# retried the next day instead of waiting another month.
+
+: ${daily_actual_fints_enable:=YES}
+
+case "$daily_actual_fints_enable" in
+[Nn][Oo]) exit 0 ;;
+esac
+
+config="%%PREFIX%%/etc/actual-fints.json"
+state_dir="/var/db/actual-fints"
+user="actualbudget"
+
+if [ ! -f "$config" ]; then
+	echo "actual-fints: $config not found, skipping"
+	exit 0
+fi
+
+install -d -o "$user" -g "$user" -m 750 "$state_dir"
+
+su -m "$user" -c "HOME=$state_dir %%PREFIX%%/bin/actual-fints sync --config $config"
