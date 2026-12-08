@@ -20,6 +20,7 @@ if [ ! -f "$config" ]; then
 	exit 0
 fi
 
-install -d -o "$user" -g "$user" -m 750 "$state_dir"
+install -d -m 750 "$state_dir"
+chown "$user:$user" "$state_dir"
 
 su -m "$user" -c "HOME=$state_dir %%PREFIX%%/bin/actual-fints sync --config $config"
