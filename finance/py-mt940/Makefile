@@ -16,6 +16,7 @@ LICENSE=	BSD3CLAUSE
 # The sdist builds with uv_build, which is not in the tree. The wheel is pure
 # python, so installing it directly avoids porting the build tool.
 USES=		python
+USE_PYTHON=	flavors
 NO_EXTRACT=	yes
 NO_BUILD=	yes
 NO_ARCH=	yes
