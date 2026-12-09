@@ -63,7 +63,7 @@ def _need(mapping, key, where):
     return value.strip()
 
 
-def parse_config(raw: dict) -> Config:
+def parse_config(raw: dict, strict: bool = True) -> Config:
     if not isinstance(raw, dict):
         raise ConfigError("config must be a JSON object")
 
@@ -75,16 +75,25 @@ def parse_config(raw: dict) -> Config:
         raise ConfigError("bank.bankId must be an 8 digit BLZ")
 
     actual_raw = raw.get("actual")
-    if not isinstance(actual_raw, dict):
+    api_key = password = None
+    if actual_raw is None and not strict:
+        # `tan` and `accounts` only talk to the bank, so the Actual half may be
+        # missing until the budget side is set up.
+        actual_raw = {}
+    elif not isinstance(actual_raw, dict):
         raise ConfigError("actual section is missing")
-    api_key = actual_raw.get("apiKey")
-    password = actual_raw.get("password")
-    if not api_key and not password:
-        raise ConfigError("actual.apiKey or actual.password is required")
 
-    accounts_raw = raw.get("accounts")
-    if not isinstance(accounts_raw, list) or not accounts_raw:
+    if strict:
+        api_key = actual_raw.get("apiKey")
+        password = actual_raw.get("password")
+        if not api_key and not password:
+            raise ConfigError("actual.apiKey or actual.password is required")
+
+    accounts_raw = raw.get("accounts") if strict else raw.get("accounts", [])
+    if strict and (not isinstance(accounts_raw, list) or not accounts_raw):
         raise ConfigError("accounts must list at least one mapping")
+    if not isinstance(accounts_raw, list):
+        raise ConfigError("accounts must be a list")
 
     accounts: list[AccountMap] = []
     seen: set[str] = set()
@@ -130,8 +139,8 @@ def parse_config(raw: dict) -> Config:
             tan_timeout=int(bank_raw.get("tanTimeoutSeconds") or DEFAULT_TAN_TIMEOUT),
         ),
         actual=ActualConfig(
-            server_url=_need(actual_raw, "serverUrl", "actual").rstrip("/"),
-            sync_id=_need(actual_raw, "budgetSyncId", "actual"),
+            server_url=(_need(actual_raw, "serverUrl", "actual").rstrip("/") if strict else ""),
+            sync_id=_need(actual_raw, "budgetSyncId", "actual") if strict else "",
             api_key=api_key,
             password=password,
             data_dir=str(actual_raw.get("dataDir") or DEFAULT_DATA_DIR),
@@ -139,11 +148,10 @@ def parse_config(raw: dict) -> Config:
         ),
         accounts=accounts,
         lookback_days=int(raw.get("lookbackDays") or DEFAULT_LOOKBACK_DAYS),
-        archive_dir=raw.get("archiveDir"),
     )
 
 
-def load_config(path: str) -> Config:
+def load_config(path: str, strict: bool = True) -> Config:
     try:
         with open(path, encoding="utf-8") as handle:
             text = handle.read()
@@ -163,4 +171,4 @@ def load_config(path: str) -> Config:
     except json.JSONDecodeError as error:
         raise ConfigError(f"{path} is not valid JSON: {error}") from error
 
-    return parse_config(raw)
+    return parse_config(raw, strict=strict)

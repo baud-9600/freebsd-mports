@@ -161,7 +161,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv=None) -> int:
     options = build_parser().parse_args(argv)
     try:
-        config = load_config(options.config)
+        config = load_config(
+            options.config, strict=options.command in ("sync", "actual-accounts")
+        )
     except ConfigError as error:
         print(f"config: {error}", file=sys.stderr)
         return EXIT_CONFIG

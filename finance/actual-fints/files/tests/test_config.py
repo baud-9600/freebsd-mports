@@ -83,6 +83,16 @@ class ConfigTest(unittest.TestCase):
         with self.assertRaises(ConfigError):
             parse_config(raw(actual=actual))
 
+    def test_bank_only_config_is_enough_for_tan_and_accounts(self):
+        partial = {"bank": raw()["bank"]}
+        config = parse_config(partial, strict=False)
+        self.assertEqual(config.bank.bank_id, "83094495")
+        self.assertEqual(config.accounts, [])
+
+    def test_strict_mode_still_requires_the_actual_half(self):
+        with self.assertRaises(ConfigError):
+            parse_config({"bank": raw()["bank"]})
+
     def test_rejects_world_readable_file(self):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "config.json")
