@@ -1,11 +1,36 @@
 from __future__ import annotations
 
+import logging
 import time
 
 from fints.client import FinTS3PinTanClient, NeedTANResponse
 from fints.models import SEPAAccount
 
 TAN_POLL_SECONDS = 5
+
+
+class BankAnswers(logging.Handler):
+    """Keeps the failing HIRMS replies the bank sent.
+
+    A rejected dialog otherwise surfaces as "Could not find system_id", which
+    says nothing about the reason.
+    """
+
+    def __init__(self):
+        super().__init__(level=logging.DEBUG)
+        self.messages: list[str] = []
+
+    def emit(self, record):
+        code = getattr(record, "fints_response_code", None)
+        if code and not str(code).startswith(("0", "1")):
+            text = getattr(record, "fints_response_text", "")
+            self.messages.append(f"{code} {text}".strip())
+
+    def summary(self) -> str:
+        if not self.messages:
+            return ""
+        unique = list(dict.fromkeys(self.messages))
+        return "; bank says: " + ", ".join(unique)
 
 # Account type codes from the FinTS UPD, see the HIUPD segment definition.
 ACCOUNT_TYPES = (
@@ -64,6 +89,9 @@ class Bank:
         self.client: FinTS3PinTanClient | None = None
 
     def __enter__(self):
+        self.answers = BankAnswers()
+        self._logger = logging.getLogger("fints")
+        self._logger.addHandler(self.answers)
         self.client = FinTS3PinTanClient(
             self.config.bank_id,
             self.config.user_id,
@@ -73,11 +101,17 @@ class Bank:
             product_version=self.config.product_version,
             tan_medium=self.config.tan_media,
         )
-        self.client.__enter__()
+        try:
+            self.client.__enter__()
+        except Exception as error:
+            raise BankError(f"dialog failed: {error}{self.answers.summary()}") from error
         return self
 
     def __exit__(self, *exc_info):
-        return self.client.__exit__(*exc_info)
+        try:
+            return self.client.__exit__(*exc_info)
+        finally:
+            self._logger.removeHandler(self.answers)
 
     # --- TAN -------------------------------------------------------------
 
@@ -149,6 +183,10 @@ class Bank:
                         continue
 
                 return self.client.send_tan(challenge, self._prompt(challenge))
+        except BankError:
+            raise
+        except Exception as error:
+            raise BankError(f"{error}{self.answers.summary()}") from error
 
     # --- data ------------------------------------------------------------
 
