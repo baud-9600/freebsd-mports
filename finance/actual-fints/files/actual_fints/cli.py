@@ -1,0 +1,191 @@
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import os
+import sys
+
+from . import __version__, store
+from .bank import Bank, BankError, TanTimeout
+from .config import ConfigError, load_config
+from .convert import to_actual
+from .match import describe_accounts, find_account
+
+EXIT_OK = 0
+EXIT_ERROR = 1
+EXIT_CONFIG = 2
+EXIT_BANK = 3
+EXIT_TAN = 4
+
+DEFAULT_CONFIG = "/usr/local/etc/actual-fints.json"
+
+
+def log(message: str) -> None:
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    print(f"{stamp} actual-fints: {message}", flush=True)
+
+
+def _state_path(config) -> str:
+    return os.path.join(config.actual.data_dir, "state.json")
+
+
+def load_state(path: str) -> dict:
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def save_state(path: str, state: dict) -> None:
+    os.makedirs(os.path.dirname(path), mode=0o750, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(state, handle, indent=2)
+        handle.write("\n")
+    os.chmod(path, 0o600)
+
+
+def since_for(config, mapping, options) -> datetime.date:
+    if options.since:
+        return datetime.date.fromisoformat(options.since)
+    if mapping.since:
+        return datetime.date.fromisoformat(mapping.since)
+    return datetime.date.today() - datetime.timedelta(days=config.lookback_days)
+
+
+def command_accounts(config, options) -> int:
+    with Bank(config.bank, log) as bank:
+        bank.prepare()
+        for entry in bank.accounts():
+            print(
+                "\t".join(
+                    [
+                        str(entry.get("iban") or "-"),
+                        str(entry.get("account_number") or "-"),
+                        str(entry.get("type") or "-"),
+                        str(entry.get("currency") or "-"),
+                    ]
+                )
+            )
+        if not bank.accounts():
+            log("the bank reported no accounts")
+    return EXIT_OK
+
+
+def command_tan(config, options) -> int:
+    with Bank(config.bank, log) as bank:
+        chosen = bank.prepare()
+        for key, params in bank.tan_methods().items():
+            decoupled = "decoupled" if getattr(params, "decoupled_max_status_requests", 0) else "tan"
+            name = getattr(params, "name", "?")
+            print(
+                "\t".join([str(key), name, decoupled, "selected" if key == chosen else ""])
+            )
+    return EXIT_OK
+
+
+def command_actual_accounts(config, options) -> int:
+    for account_id, name in store.list_accounts(config.actual):
+        print("\t".join([account_id, name]))
+    return EXIT_OK
+
+
+def command_sync(config, options) -> int:
+    month = datetime.date.today().strftime("%Y-%m")
+    state_path = _state_path(config)
+    state = load_state(state_path)
+
+    if not options.force and not options.dry_run and state.get("last_success_month") == month:
+        log(f"already imported for {month}, nothing to do")
+        return EXIT_OK
+
+    plan = []
+    with Bank(config.bank, log) as bank:
+        bank.prepare()
+        accounts = bank.accounts()
+        for mapping in config.accounts:
+            label = mapping.iban or mapping.account_number
+            entry = find_account(accounts, mapping)
+            if entry is None:
+                raise BankError(
+                    f"account {label} is not among the bank's accounts. Known: {describe_accounts(accounts)}"
+                )
+
+            start = since_for(config, mapping, options)
+            log(f"{label}: fetching since {start.isoformat()}")
+            transactions, skipped = to_actual(
+                bank.transactions(entry, start, datetime.date.today())
+            )
+            if skipped:
+                log(f"{label}: skipped {len(skipped)} entry/entries without usable data")
+            plan.append((mapping.account_id, transactions))
+
+    summary = store.import_transactions(config.actual, plan, dry_run=options.dry_run, log=log)
+    for account_id, fetched, added in summary:
+        log(f"{account_id}: {fetched} entries, {added} new")
+
+    if options.dry_run:
+        log("dry run, no monthly marker set")
+        return EXIT_OK
+
+    state["last_success_month"] = month
+    save_state(state_path, state)
+    log("done")
+    return EXIT_OK
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="actual-fints", description=__doc__)
+    parser.add_argument("--config", default=DEFAULT_CONFIG)
+    parser.add_argument("--version", action="version", version=__version__)
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    for name, help_text in (
+        ("sync", "fetch FinTS statements and import them into Actual"),
+        ("accounts", "list the accounts the bank delivers over FinTS"),
+        ("tan", "list the TAN methods the bank offers"),
+        ("actual-accounts", "list the accounts of the Actual budget"),
+    ):
+        sub = subparsers.add_parser(name, help=help_text)
+        sub.add_argument("--config", default=argparse.SUPPRESS)
+        if name == "sync":
+            sub.add_argument("--dry-run", action="store_true")
+            sub.add_argument("--force", action="store_true")
+            sub.add_argument("--since")
+
+    return parser
+
+
+def main(argv=None) -> int:
+    options = build_parser().parse_args(argv)
+    try:
+        config = load_config(options.config)
+    except ConfigError as error:
+        print(f"config: {error}", file=sys.stderr)
+        return EXIT_CONFIG
+
+    handlers = {
+        "sync": command_sync,
+        "accounts": command_accounts,
+        "tan": command_tan,
+        "actual-accounts": command_actual_accounts,
+    }
+    try:
+        return handlers[options.command](config, options)
+    except ConfigError as error:
+        print(f"config: {error}", file=sys.stderr)
+        return EXIT_CONFIG
+    except TanTimeout as error:
+        print(f"bank: {error}; the next run retries", file=sys.stderr)
+        return EXIT_TAN
+    except (BankError, store.ActualError) as error:
+        print(f"bank: {error}", file=sys.stderr)
+        return EXIT_BANK
+    except Exception as error:  # noqa: BLE001 - the CLI reports, never traces
+        print(f"error: {error}", file=sys.stderr)
+        return EXIT_ERROR
+
+
+if __name__ == "__main__":
+    sys.exit(main())

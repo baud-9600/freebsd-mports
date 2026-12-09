@@ -10,7 +10,7 @@ FreeBSD ports overlay used by the Sylve jails on `srv01`.
 | `audio/py-beetcamp` | 0.26.0 | Bandcamp autotagger source for beets |
 | `dns/technitium` | 15.6.2_1 | .NET 10 (`lang/dotnet`); `/usr/local/technitium`, data in `/var/db/technitium` |
 | `editors/trelay` | 0.2.0 | unofficial TypeRelay CLI; daemon mode, rc.d sync service, protocol 6 |
-| `finance/actual-fints` | 0.1.0 | overlay-only tool: imports FinTS/HBCI transactions (credit card, Tagesgeld) into Actual Budget |
+| `finance/actual-fints` | 0.2.0 | imports FinTS/HBCI transactions (credit card, Tagesgeld) into Actual Budget; python-fints + actualpy |
 | `multimedia/jellyfin` | 12.4_1 | overlay fix: match `libunwind-devel` by name (the `g…` package version does not satisfy `>0`) |
 | `net-p2p/slskd` | 0.26.2_1 | .NET 10, self-contained single-file build; fixed rc.d script |
 | `sysutils/anytype` | 1.4.3-2026-04-21 | self-hosted Anytype sync server |
@@ -58,6 +58,12 @@ Budget. The PSD2 interface that Actual uses through Enable Banking delivers
 only payment accounts at Volksbanken, so credit card and Tagesgeld accounts
 have no sync at all; FinTS does deliver them once the bank unlocks the card
 account for `HBCI/FinTS PIN/TAN`.
+
+Bank side is `finance/py-fints`, the import goes through `finance/py-actualpy`,
+so the tool is pure Python – no npm, no node_modules, no native module. The
+two dependencies that are not in the main tree (`py-enum-tools`, `py-mt940`)
+are installed from their pure-python wheels because their sdists build with
+backends that would need additional ports.
 
 The port installs `/usr/local/etc/periodic/daily/actual-fints`. It runs daily
 and imports at most once a month: the importer records the month it finished,

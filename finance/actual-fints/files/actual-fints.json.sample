@@ -5,6 +5,7 @@
     "userId": "VR-NetKey oder Alias",
     "pin": "Onlinebanking-PIN",
     "productId": "Produkt-ID aus der DK-Registrierung",
+    "productVersion": "v1.0",
     "tanMethod": null,
     "tanTimeoutSeconds": 300
   },
