@@ -1,2 +1,2 @@
 #!/bin/sh
-exec %%PREFIX%%/bin/python3 -m actual_fints "$@"
+exec %%PREFIX%%/bin/%%PYTHON_VERSION%% -m actual_fints "$@"
