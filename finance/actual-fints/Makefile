@@ -5,6 +5,10 @@ MAINTAINER=	mk@asdfghasdfgh.de
 COMMENT=	Import FinTS (HBCI) transactions into Actual Budget
 WWW=		https://github.com/baud-9600/freebsd-mports
 
+# Everything the port installs comes from files/, there is no distfile.
+DISTFILES=	# none
+NO_WRKSUBDIR=	yes
+WRKSRC=		${WRKDIR}/actual-fints
 LICENSE=	MIT
 LICENSE_FILE=	${FILESDIR}/LICENSE
 
@@ -13,8 +17,6 @@ RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}fints>=5.0<6:finance/py-fints@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}actualpy>=0.23:finance/py-actualpy@${PY_FLAVOR}
 
 NO_ARCH=	yes
-NO_WRKSUBDIR=	yes
-WRKSRC=		${WRKDIR}/actual-fints
 
 SUB_FILES=	actual-fints actual-fints.periodic pkg-message
 
