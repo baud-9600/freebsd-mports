@@ -1,7 +1,7 @@
 PORTNAME=	mt940
 DISTVERSION=	5.1.3
 CATEGORIES=	finance python
-MASTER_SITES=	PYPI
+MASTER_SITES=	https://files.pythonhosted.org/packages/58/62/c204df04ddf2fcaae60412075d714bf49941be0b1ea378848de3af4f9ccf/
 PKGNAMEPREFIX=	${PYTHON_PKGNAMEPREFIX}
 DISTNAME=	mt_940-${DISTVERSION}-py3-none-any
 DISTFILES=	${DISTNAME}.whl
@@ -13,8 +13,7 @@ WWW=		https://github.com/wolph/mt940
 
 LICENSE=	BSD3CLAUSE
 
-# The sdist builds with uv_build, which is not in the tree. The wheel is pure
-# python, so installing it directly avoids porting the build tool.
+# The sdist builds with uv_build, which is not in the tree.
 USES=		python
 USE_PYTHON=	flavors
 NO_EXTRACT=	yes

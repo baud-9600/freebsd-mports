@@ -1,3 +1,3 @@
 TIMESTAMP = 1796832000
-SHA256 (fints-5.0.1.tar.gz) = 2799e447c7940152ace67bd8984e17deec31cf4461e46f90ad6b12271a64b6ff
-SIZE (fints-5.0.1.tar.gz) = 103219
+SHA256 (fints-5.0.1-py3-none-any.whl) = e48921b56c8fd674d51011e8859c756a030d4a636d6bc05f95e8a97d07188bd6
+SIZE (fints-5.0.1-py3-none-any.whl) = 89864

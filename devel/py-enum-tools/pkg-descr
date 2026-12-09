@@ -1,0 +1,2 @@
+Documentation helpers for Python enums: extended docstrings, member
+iteration helpers and a Sphinx extension.

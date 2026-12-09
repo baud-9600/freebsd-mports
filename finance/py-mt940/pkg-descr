@@ -1,0 +1,3 @@
+Parser for MT940 bank statement files. Returns Python objects for
+transactions, balances and the closing information, which the FinTS library
+uses when a bank only offers the MT940 format.

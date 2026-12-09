@@ -1,0 +1,2 @@
+Generator for SEPA XML files (pain.001 credit transfers and pain.008 direct
+debits), including validation against the scheme's XSD.

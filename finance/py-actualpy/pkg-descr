@@ -1,0 +1,3 @@
+Python implementation of the Actual Budget API. Speaks the server's sync
+protocol, downloads a budget file and exposes it through SQLAlchemy models,
+so transactions can be read and written without the Node client.

@@ -1,7 +1,7 @@
 PORTNAME=	enum-tools
 DISTVERSION=	0.12.0
 CATEGORIES=	devel python
-MASTER_SITES=	PYPI
+MASTER_SITES=	https://files.pythonhosted.org/packages/6d/87/50091e20c2765aa495b24521844a7d8f7041d48e4f9b47dd928cd38c8606/
 PKGNAMEPREFIX=	${PYTHON_PKGNAMEPREFIX}
 DISTNAME=	enum_tools-${DISTVERSION}-py3-none-any
 DISTFILES=	${DISTNAME}.whl
@@ -13,8 +13,7 @@ WWW=		https://github.com/domdfcoding/enum-tools
 
 LICENSE=	LGPL3
 
-# The sdist builds with the whey backend, which is not in the tree. The wheel
-# is pure python, so installing it directly avoids porting the build tool.
+# The sdist builds with the whey backend, which is not in the tree.
 USES=		python
 USE_PYTHON=	flavors
 NO_EXTRACT=	yes

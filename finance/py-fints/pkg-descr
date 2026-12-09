@@ -1,0 +1,3 @@
+Pure-python implementation of the FinTS 3.0 (formerly HBCI) protocol for
+German online banking. Talks PIN/TAN dialogs, fetches balances, statements
+and holdings, and supports decoupled TAN procedures.
