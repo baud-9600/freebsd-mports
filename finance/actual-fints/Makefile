@@ -8,7 +8,9 @@ WWW=		https://github.com/baud-9600/freebsd-mports
 # Everything the port installs comes from files/, there is no distfile.
 DISTFILES=	# none
 NO_WRKSUBDIR=	yes
-WRKSRC=		${WRKDIR}/actual-fints
+# Not ${WRKDIR}/actual-fints: SUB_FILES writes the wrapper to ${WRKDIR}/actual-fints
+# and would collide with the work directory.
+WRKSRC=		${WRKDIR}/src
 LICENSE=	MIT
 LICENSE_FILE=	${FILESDIR}/LICENSE
 
