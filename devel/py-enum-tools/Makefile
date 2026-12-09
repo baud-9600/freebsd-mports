@@ -1,7 +1,7 @@
 PORTNAME=	enum-tools
 DISTVERSION=	0.12.0
 CATEGORIES=	devel python
-MASTER_SITES=	https://files.pythonhosted.org/packages/6d/87/50091e20c2765aa495b24521844a7d8f7041d48e4f9b47dd928cd38c8606/
+MASTER_SITES=	https://files.pythonhosted.org/packages/75/fc/cc600677fe58519352ae5fe9367d05d0054faa47e8c57ef50a1bb9c77b0e/
 PKGNAMEPREFIX=	${PYTHON_PKGNAMEPREFIX}
 DISTNAME=	enum_tools-${DISTVERSION}-py3-none-any
 DISTFILES=	${DISTNAME}.whl

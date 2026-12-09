@@ -1,7 +1,7 @@
 PORTNAME=	mt940
 DISTVERSION=	5.1.3
 CATEGORIES=	finance python
-MASTER_SITES=	https://files.pythonhosted.org/packages/58/62/c204df04ddf2fcaae60412075d714bf49941be0b1ea378848de3af4f9ccf/
+MASTER_SITES=	https://files.pythonhosted.org/packages/76/a9/eec419a2adcd8eb6ab847686c642ccc4d6f8160d58a9fc0d1f4b22326f74/
 PKGNAMEPREFIX=	${PYTHON_PKGNAMEPREFIX}
 DISTNAME=	mt_940-${DISTVERSION}-py3-none-any
 DISTFILES=	${DISTNAME}.whl
