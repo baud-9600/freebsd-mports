@@ -31,5 +31,5 @@ def describe_accounts(accounts) -> str:
     parts = []
     for account in accounts:
         label = account.get("iban") or account.get("account_number") or "?"
-        parts.append(f"{label} ({account.get('type') or '?'})")
+        parts.append(f"{label} ({account.get('type_name') or account.get('type') or '?'})")
     return ", ".join(parts)

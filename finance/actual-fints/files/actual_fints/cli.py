@@ -63,8 +63,9 @@ def command_accounts(config, options) -> int:
                     [
                         str(entry.get("iban") or "-"),
                         str(entry.get("account_number") or "-"),
-                        str(entry.get("type") or "-"),
+                        str(entry.get("type_name") or "-"),
                         str(entry.get("currency") or "-"),
+                        str(entry.get("product") or "-"),
                     ]
                 )
             )

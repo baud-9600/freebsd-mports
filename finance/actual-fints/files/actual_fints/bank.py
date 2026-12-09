@@ -7,6 +7,19 @@ from fints.models import SEPAAccount
 
 TAN_POLL_SECONDS = 5
 
+# Account type codes from the FinTS UPD, see the HIUPD segment definition.
+ACCOUNT_TYPES = (
+    (1, 9, "Girokonto"),
+    (10, 19, "Sparkonto"),
+    (20, 29, "Festgeld"),
+    (30, 39, "Depot"),
+    (40, 49, "Kredit"),
+    (50, 59, "Kreditkarte"),
+    (60, 69, "Fonds"),
+    (70, 79, "Bausparen"),
+    (80, 89, "Versicherung"),
+)
+
 
 class BankError(Exception):
     pass
@@ -16,8 +29,32 @@ class TanTimeout(BankError):
     pass
 
 
+def account_type_name(code) -> str:
+    try:
+        code = int(code)
+    except (TypeError, ValueError):
+        return str(code or "?")
+    for low, high, name in ACCOUNT_TYPES:
+        if low <= code <= high:
+            return name
+    return f"Typ {code}"
+
+
+def is_card(code) -> bool:
+    try:
+        return 50 <= int(code) <= 59
+    except (TypeError, ValueError):
+        return False
+
+
 def _is_decoupled(params) -> bool:
-    return bool(getattr(params, "decoupled_max_status_requests", 0))
+    # The field name differs between HITANS versions; the poll number is the
+    # only one that marks a decoupled procedure in all of them.
+    value = getattr(params, "decoupled_max_poll_number", None)
+    try:
+        return value is not None and int(value) > 0
+    except (TypeError, ValueError):
+        return False
 
 
 class Bank:
@@ -66,7 +103,8 @@ class Bank:
             decoupled = [key for key, params in methods.items() if _is_decoupled(params)]
             if len(decoupled) != 1:
                 raise BankError(
-                    f"bank offers several TAN methods, set bank.tanMethod. Available: {self.describe_tan(methods)}"
+                    "bank offers several TAN methods, set bank.tanMethod. Available: "
+                    + self.describe_tan(methods)
                 )
             chosen = decoupled[0]
 
@@ -110,38 +148,64 @@ class Bank:
                         challenge = again
                         continue
 
-                tan = self._prompt(challenge)
-                return self.client.send_tan(challenge, tan)
+                return self.client.send_tan(challenge, self._prompt(challenge))
 
     # --- data ------------------------------------------------------------
 
     def accounts(self) -> list[dict]:
-        return self.client.get_information().get("accounts", [])
+        """Merges the UPD list (includes card accounts) with the SEPA list.
 
-    def _sepa(self, entry: dict) -> SEPAAccount:
-        return SEPAAccount(
-            iban=entry.get("iban") or "",
-            bic=entry.get("bic") or "",
-            accountnumber=str(entry.get("account_number") or ""),
-            subaccount=entry.get("subaccount_number"),
-            blz=self.config.bank_id,
-        )
+        Only the SEPA list carries the BIC, which the statement commands need.
+        """
+        info = self.client.get_information().get("accounts", [])
+        sepa = {}
+        for account in self.client.get_sepa_accounts():
+            sepa[(account.iban or account.accountnumber or "").upper()] = account
+
+        merged = []
+        for entry in info:
+            iban = (entry.get("iban") or "").upper() or None
+            number = str(entry.get("account_number") or "")
+            merged.append(
+                {
+                    "iban": iban,
+                    "account_number": number or None,
+                    "type": entry.get("type"),
+                    "type_name": account_type_name(entry.get("type")),
+                    "currency": entry.get("currency"),
+                    "product": entry.get("product_name"),
+                    "sepa": sepa.get(iban or number.upper()),
+                }
+            )
+        return merged
 
     def transactions(self, entry: dict, start, end) -> list:
-        account = self._sepa(entry)
-        kind = str(entry.get("type") or "").lower()
-        number = str(entry.get("account_number") or "")
+        account = entry.get("sepa")
+        number = entry.get("account_number") or ""
 
-        transactions = self._run(lambda: self.client.get_transactions(account, start, end))
-        if transactions:
-            return transactions
+        if account is not None:
+            transactions = self._run(
+                lambda: self.client.get_transactions(account, start, end)
+            )
+            if transactions:
+                return transactions
 
-        # Card accounts are not covered by HKKAZ/HKCAZ; the bank exposes them
-        # through the separate credit card command.
-        if "kreditkarte" in kind or "card" in kind:
-            self.log(f"{number}: falling back to the credit card command")
+        if is_card(entry.get("type")):
+            self.log(f"{number}: using the credit card command")
+            if account is None:
+                account = SEPAAccount(
+                    iban=entry.get("iban") or "",
+                    bic="",
+                    accountnumber=number,
+                    subaccount=None,
+                    blz=self.config.bank_id,
+                )
             return self._run(
-                lambda: self.client.get_credit_card_transactions(account, number, start, end)
+                lambda: self.client.get_credit_card_transactions(
+                    account, number, start, end
+                )
             )
 
-        return transactions
+        if account is None:
+            raise BankError(f"{number}: the bank offers no statement access for this account")
+        return []
