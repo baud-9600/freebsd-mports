@@ -202,6 +202,7 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--since")
             sub.add_argument("--until")
         if name == "dedupe":
+            sub.add_argument("--apply", action="store_true")
             sub.add_argument("--pick", action="store_true")
             sub.add_argument("--undo", action="store_true")
 
