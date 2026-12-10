@@ -55,7 +55,7 @@ def since_for(config, mapping, options) -> datetime.date:
 
 
 def command_accounts(config, options) -> int:
-    with Bank(config.bank, log) as bank:
+    with Bank(config.bank, log, work_dir=config.actual.data_dir) as bank:
         bank.prepare()
         for entry in bank.accounts():
             print(
@@ -75,7 +75,7 @@ def command_accounts(config, options) -> int:
 
 
 def command_tan(config, options) -> int:
-    with Bank(config.bank, log) as bank:
+    with Bank(config.bank, log, work_dir=config.actual.data_dir) as bank:
         chosen = bank.prepare()
         for key, params in bank.tan_methods().items():
             decoupled = "decoupled" if is_decoupled(params) else "tan"
@@ -102,7 +102,7 @@ def command_sync(config, options) -> int:
         return EXIT_OK
 
     plan = []
-    with Bank(config.bank, log) as bank:
+    with Bank(config.bank, log, work_dir=config.actual.data_dir) as bank:
         bank.prepare()
         accounts = bank.accounts()
         for mapping in config.accounts:

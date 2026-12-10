@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
+import tempfile
 import time
 
 from fints.client import FinTS3PinTanClient, NeedTANResponse
@@ -100,9 +101,10 @@ _is_decoupled = is_decoupled
 
 
 class Bank:
-    def __init__(self, config, log=print):
+    def __init__(self, config, log=print, work_dir=None):
         self.config = config
         self.log = log
+        self.work_dir = work_dir or tempfile.gettempdir()
         self.client: FinTS3PinTanClient | None = None
 
     def __enter__(self):
@@ -193,10 +195,35 @@ class Bank:
     def _prompt(self, challenge) -> str:
         import sys
 
-        prompt = getattr(challenge, "tan_request", None) or "TAN"
+        label = self._describe_challenge(challenge)
         if not sys.stdin.isatty():
-            raise TanTimeout("TAN required and no terminal to enter it")
-        return input(f"{prompt}: ").strip()
+            raise TanTimeout(f"TAN required ({label}) and no terminal to enter it")
+        return input(f"TAN ({label}): ").strip()
+
+    def _describe_challenge(self, challenge) -> str:
+        """Turns the challenge into one short line and files any image away.
+
+        SmartTAN photo sends the colour code as a PNG data URI; printing it
+        would bury the log, and the user has to scan it from a file anyway.
+        """
+        import base64
+        import re as _re
+        import tempfile
+        from pathlib import Path
+
+        request = getattr(challenge, "tan_request", None) or ""
+        match = _re.match(r"data:image/(\w+);base64,(.*)", request, _re.S)
+        if not match:
+            return " ".join(request.split())[:160] or "see banking app"
+
+        suffix, payload = match.groups()
+        directory = Path(self.work_dir) / "tan"
+        directory.mkdir(parents=True, exist_ok=True)
+        path = directory / f"challenge-{time.strftime('%Y%m%d-%H%M%S')}.{suffix}"
+        path.write_bytes(base64.b64decode(payload))
+        path.chmod(0o640)
+        self.log(f"challenge image written to {path}")
+        return f"scan {path}"
 
     def _solve_tan(self, challenge):
         """Answers a TAN challenge and keeps answering until the bank is happy.
@@ -213,8 +240,6 @@ class Bank:
                 time.sleep(TAN_POLL_SECONDS)
                 answer = ""
             else:
-                request = getattr(challenge, "tan_request", None) or ""
-                self.log(f"TAN required: {request}")
                 answer = self._prompt(challenge)
 
             try:
