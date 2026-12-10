@@ -106,6 +106,9 @@ def command_actual_accounts(config, options) -> int:
 
 
 def command_dedupe(config, options) -> int:
+    if options.undo:
+        store.undo_dedupe(config.actual, log=log)
+        return EXIT_OK
     account_ids = {mapping.account_id for mapping in config.accounts}
     store.deduplicate(
         config.actual,
@@ -187,6 +190,7 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "dedupe":
             sub.add_argument("--apply", action="store_true")
             sub.add_argument("--pick", action="store_true")
+            sub.add_argument("--undo", action="store_true")
 
     return parser
 

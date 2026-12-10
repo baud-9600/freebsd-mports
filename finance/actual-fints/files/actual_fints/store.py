@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import datetime
 import decimal
+import json
 import re
+from pathlib import Path
 
 
 class ActualError(Exception):
@@ -60,6 +63,59 @@ def _as_date(value) -> str:
     return f"{text[:4]}-{text[4:6]}-{text[6:]}"
 
 
+def _journal_path(config) -> Path:
+    return Path(config.data_dir) / "dedupe-journal.jsonl"
+
+
+def _append_journal(config, entry: dict) -> None:
+    path = _journal_path(config)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    path.chmod(0o640)
+
+
+def undo_dedupe(config, log=print) -> int:
+    """Brings back what the last dedupe run deleted."""
+    from actual.queries import get_accounts, get_transactions
+
+    path = _journal_path(config)
+    if not path.is_file():
+        log("no dedupe journal, nothing to undo")
+        return 0
+
+    entries = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if not entries:
+        log("the dedupe journal is empty")
+        return 0
+    last = entries[-1]
+    if last.get("undone"):
+        log("the last dedupe run was already undone")
+        return 0
+
+    wanted = {item["id"] for item in last.get("deleted", [])}
+    restored = 0
+    with _open(config) as actual:
+        session = actual.session
+        for account in get_accounts(session):
+            for transaction in get_transactions(session, account=account, include_deleted=True):
+                if str(transaction.id) in wanted and transaction.tombstone:
+                    transaction.tombstone = 0
+                    session.add(transaction)
+                    restored += 1
+        if restored:
+            actual.commit()
+
+    last["undone"] = True
+    last["undone_at"] = datetime.datetime.now().isoformat(timespec="seconds")
+    path.write_text(
+        "\n".join(json.dumps(entry, ensure_ascii=False) for entry in entries) + "\n",
+        encoding="utf-8",
+    )
+    log(f"restored {restored} transaction(s) from the last dedupe run")
+    return restored
+
+
 def deduplicate(config, account_ids=None, apply=False, pick=False, log=print) -> int:
     """Finds transactions that look like the same booking twice.
 
@@ -71,6 +127,7 @@ def deduplicate(config, account_ids=None, apply=False, pick=False, log=print) ->
     dropped = 0
     auto = apply and not pick
     stop = False
+    deleted: list[dict] = []
 
     with _open(config) as actual:
         session = actual.session
@@ -130,12 +187,29 @@ def deduplicate(config, account_ids=None, apply=False, pick=False, log=print) ->
                             log(line)
 
                         dropped += 1
+                        deleted.append(
+                            {
+                                "id": str(entry.id),
+                                "account": account.name,
+                                "date": _as_date(date),
+                                "amount": amount,
+                                "payee": _payee_name(entry),
+                                "kept": str(keeper.id),
+                            }
+                        )
                         entry.tombstone = 1
                         session.add(entry)
 
         if dropped and (auto or pick):
             actual.commit()
-            log(f"deleted {dropped} duplicate(s)")
+            _append_journal(
+                config,
+                {
+                    "ts": datetime.datetime.now().isoformat(timespec="seconds"),
+                    "deleted": deleted,
+                },
+            )
+            log(f"deleted {dropped} duplicate(s), undo with: actual-fints dedupe --undo")
         elif not apply and not pick:
             log(f"{dropped} duplicate(s) found, nothing deleted (use --apply or --pick)")
 
