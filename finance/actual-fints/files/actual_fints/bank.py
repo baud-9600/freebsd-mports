@@ -198,31 +198,50 @@ class Bank:
             raise TanTimeout("TAN required and no terminal to enter it")
         return input(f"{prompt}: ").strip()
 
-    def _run(self, call):
-        """Runs a client call and carries a decoupled approval through."""
-        try:
-            return call()
-        except NeedTANResponse as challenge:
-            deadline = time.monotonic() + self.config.tan_timeout
-            while True:
-                if getattr(challenge, "decoupled", False):
-                    self.log("approval needed, confirm it in the banking app")
-                    if time.monotonic() > deadline:
-                        raise TanTimeout(
-                            f"no approval after {self.config.tan_timeout}s"
-                        ) from None
-                    time.sleep(TAN_POLL_SECONDS)
-                    try:
-                        return self.client.send_tan(challenge, "")
-                    except NeedTANResponse as again:
-                        challenge = again
-                        continue
+    def _solve_tan(self, challenge):
+        """Answers a TAN challenge and keeps answering until the bank is happy.
 
-                return self.client.send_tan(challenge, self._prompt(challenge))
+        py-fints both raises and returns NeedTANResponse depending on the call,
+        so callers hand it over as a value.
+        """
+        deadline = time.monotonic() + self.config.tan_timeout
+        while True:
+            if getattr(challenge, "decoupled", False):
+                self.log("approval needed, confirm it in the banking app")
+                if time.monotonic() > deadline:
+                    raise TanTimeout(f"no approval after {self.config.tan_timeout}s") from None
+                time.sleep(TAN_POLL_SECONDS)
+                answer = ""
+            else:
+                request = getattr(challenge, "tan_request", None) or ""
+                self.log(f"TAN required: {request}")
+                answer = self._prompt(challenge)
+
+            try:
+                result = self.client.send_tan(challenge, answer)
+            except NeedTANResponse as again:
+                challenge = again
+                continue
+
+            if isinstance(result, NeedTANResponse):
+                challenge = result
+                continue
+            return result
+
+    def _run(self, call):
+        """Runs a client call and carries a TAN approval through."""
+        try:
+            result = call()
+        except NeedTANResponse as challenge:
+            result = challenge
         except BankError:
             raise
         except Exception as error:
             raise BankError(f"{error}{self.answers.summary()}") from error
+
+        if isinstance(result, NeedTANResponse):
+            return self._solve_tan(result)
+        return result
 
     # --- data ------------------------------------------------------------
 
@@ -231,9 +250,9 @@ class Bank:
 
         Only the SEPA list carries the BIC, which the statement commands need.
         """
-        info = self.client.get_information().get("accounts", [])
+        info = self._run(self.client.get_information).get("accounts", [])
         sepa = {}
-        for account in self.client.get_sepa_accounts():
+        for account in self._run(self.client.get_sepa_accounts):
             sepa[(account.iban or account.accountnumber or "").upper()] = account
 
         merged = []
