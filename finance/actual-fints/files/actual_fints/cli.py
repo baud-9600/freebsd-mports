@@ -54,6 +54,19 @@ def since_for(config, mapping, options) -> datetime.date:
     return datetime.date.today() - datetime.timedelta(days=config.lookback_days)
 
 
+def until_for(mapping, options) -> datetime.date:
+    """End of the window; defaults to today.
+
+    A per-account `until` keeps a backfill from overlapping the range another
+    sync source already covers.
+    """
+    if options.until:
+        return datetime.date.fromisoformat(options.until)
+    if mapping.until:
+        return datetime.date.fromisoformat(mapping.until)
+    return datetime.date.today()
+
+
 def command_accounts(config, options) -> int:
     with Bank(config.bank, log, work_dir=config.actual.data_dir) as bank:
         bank.prepare()
@@ -94,7 +107,13 @@ def command_actual_accounts(config, options) -> int:
 
 def command_dedupe(config, options) -> int:
     account_ids = {mapping.account_id for mapping in config.accounts}
-    store.deduplicate(config.actual, account_ids, apply=options.apply, log=log)
+    store.deduplicate(
+        config.actual,
+        account_ids,
+        apply=options.apply,
+        pick=options.pick,
+        log=log,
+    )
     return EXIT_OK
 
 
@@ -120,9 +139,10 @@ def command_sync(config, options) -> int:
                 )
 
             start = since_for(config, mapping, options)
-            log(f"{label}: fetching since {start.isoformat()}")
+            end = until_for(mapping, options)
+            log(f"{label}: fetching {start.isoformat()} .. {end.isoformat()}")
             transactions, skipped = to_actual(
-                bank.transactions(entry, start, datetime.date.today())
+                bank.transactions(entry, start, end)
             )
             if skipped:
                 log(f"{label}: skipped {len(skipped)} entry/entries without usable data")
@@ -163,8 +183,10 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--dry-run", action="store_true")
             sub.add_argument("--force", action="store_true")
             sub.add_argument("--since")
+            sub.add_argument("--until")
         if name == "dedupe":
             sub.add_argument("--apply", action="store_true")
+            sub.add_argument("--pick", action="store_true")
 
     return parser
 

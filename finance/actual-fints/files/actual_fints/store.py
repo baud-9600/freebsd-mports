@@ -60,7 +60,7 @@ def _as_date(value) -> str:
     return f"{text[:4]}-{text[4:6]}-{text[6:]}"
 
 
-def deduplicate(config, account_ids=None, apply=False, log=print) -> int:
+def deduplicate(config, account_ids=None, apply=False, pick=False, log=print) -> int:
     """Finds transactions that look like the same booking twice.
 
     Same account, same day, same amount, and a payee that shares enough words.
@@ -69,9 +69,14 @@ def deduplicate(config, account_ids=None, apply=False, log=print) -> int:
     from actual.queries import get_accounts, get_transactions
 
     dropped = 0
+    auto = apply and not pick
+    stop = False
+
     with _open(config) as actual:
         session = actual.session
         for account in get_accounts(session):
+            if stop:
+                break
             if account_ids and str(account.id) not in account_ids:
                 continue
 
@@ -82,6 +87,8 @@ def deduplicate(config, account_ids=None, apply=False, log=print) -> int:
                 groups.setdefault((transaction.date, transaction.amount), []).append(transaction)
 
             for (date, amount), entries in sorted(groups.items()):
+                if stop:
+                    break
                 if len(entries) < 2:
                     continue
                 clusters: list[list] = []
@@ -100,21 +107,37 @@ def deduplicate(config, account_ids=None, apply=False, log=print) -> int:
                     for entry in cluster:
                         if entry is keeper:
                             continue
-                        dropped += 1
-                        log(
+                        line = (
                             f"{account.name}: {_as_date(date)} {amount / 100:>8.2f} "
                             f"drop {entry.id[:8]} ({_payee_name(entry) or '?'}) "
                             f"keep {keeper.id[:8]} ({_payee_name(keeper) or '?'})"
                         )
-                        if apply:
-                            entry.tombstone = 1
-                            session.add(entry)
 
-        if apply and dropped:
+                        if pick and not auto:
+                            try:
+                                answer = input(f"{line} [y/N/a/q] ").strip().lower()
+                            except EOFError:
+                                answer = "q"
+                            if answer == "q":
+                                stop = True
+                                break
+                            if answer == "a":
+                                auto = True
+                            elif answer != "y":
+                                log(f"{line} -> kept")
+                                continue
+                        else:
+                            log(line)
+
+                        dropped += 1
+                        entry.tombstone = 1
+                        session.add(entry)
+
+        if dropped and (auto or pick):
             actual.commit()
             log(f"deleted {dropped} duplicate(s)")
-        elif not apply:
-            log(f"{dropped} duplicate(s) found, nothing deleted (use --apply)")
+        elif not apply and not pick:
+            log(f"{dropped} duplicate(s) found, nothing deleted (use --apply or --pick)")
 
     return dropped
 

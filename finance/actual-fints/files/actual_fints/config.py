@@ -45,6 +45,7 @@ class AccountMap:
     iban: str | None = None
     account_number: str | None = None
     since: str | None = None
+    until: str | None = None
 
 
 @dataclass
@@ -125,6 +126,7 @@ def parse_config(
                 iban=iban,
                 account_number=number,
                 since=entry.get("since"),
+                until=entry.get("until"),
             )
         )
 
