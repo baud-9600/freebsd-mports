@@ -143,7 +143,9 @@ def to_actual(transactions) -> tuple[list[dict], list]:
                 "imported_payee": _first(_data(transaction), PURPOSE_KEYS)[:NOTES_LIMIT]
                 or None,
                 "notes": notes_of(transaction) or None,
-                "imported_id": f"fints:{reference}" + (f"#{seen + 1}" if seen else ""),
+                # The bank's own reference, so the same booking can be matched
+                # exactly against rows another importer wrote from CAMT/XML.
+                "imported_id": reference + (f"#{seen + 1}" if seen else ""),
                 "cleared": True,
             }
         )

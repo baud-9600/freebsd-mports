@@ -45,7 +45,7 @@ class ConvertTest(unittest.TestCase):
         first, _ = to_actual([entry()])
         second, _ = to_actual([entry()])
         self.assertEqual(first[0]["imported_id"], second[0]["imported_id"])
-        self.assertEqual(first[0]["imported_id"], "fints:REF-1")
+        self.assertEqual(first[0]["imported_id"], "REF-1")
 
     def test_identical_entries_get_distinct_ids(self):
         bare = entry(bank_reference=None)

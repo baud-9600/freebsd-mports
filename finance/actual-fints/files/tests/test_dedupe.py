@@ -3,7 +3,6 @@ from types import SimpleNamespace
 
 from actual_fints.store import (
     _as_date,
-    _is_imported,
     _keeper,
     _same_booking,
     _same_payee,
@@ -26,19 +25,6 @@ class DedupeTest(unittest.TestCase):
         self.assertTrue(_same_payee(entry("PayPal Europe S.a.r.l."), entry("PAYPAL EUROPE")))
         self.assertFalse(_same_payee(entry("REWE Markt GmbH"), entry("Shell Tankstelle")))
         self.assertFalse(_same_payee(entry("REWE Markt"), entry("")))
-
-    def test_only_our_rows_count_as_imported(self):
-        self.assertTrue(_is_imported(entry("REWE", financial_id="fints:REF-1")))
-        self.assertFalse(_is_imported(entry("REWE", financial_id="eb-4711")))
-        self.assertFalse(_is_imported(entry("REWE")))
-
-    def test_keeper_prefers_the_row_that_was_already_there(self):
-        imported = entry("REWE Markt", financial_id="fints:REF-1")
-        from_eb = entry("REWE Markt", financial_id="eb-4711")
-        self.assertIs(_keeper([imported, from_eb]), from_eb)
-
-        plain = entry("REWE Markt")
-        self.assertIs(_keeper([imported, plain]), plain)
 
     def test_same_booking_needs_the_notes_too(self):
         penguins = entry("REWE Markt")

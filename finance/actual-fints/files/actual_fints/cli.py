@@ -120,11 +120,6 @@ def command_dedupe(config, options) -> int:
     return EXIT_OK
 
 
-def command_trim(config, options) -> int:
-    store.trim(config.actual, config.accounts, apply=options.apply, log=log)
-    return EXIT_OK
-
-
 def command_undo(config, options) -> int:
     store.undo_last(config.actual, log=log)
     return EXIT_OK
@@ -192,13 +187,10 @@ def build_parser() -> argparse.ArgumentParser:
         ("tan", "list the TAN methods the bank offers"),
         ("actual-accounts", "list the accounts of the Actual budget"),
         ("dedupe", "drop transactions that were imported twice"),
-        ("trim", "drop imported rows after the account's `until` day"),
-        ("undo", "undo the last dedupe or trim run"),
+        ("undo", "undo the last dedupe run"),
     ):
         sub = subparsers.add_parser(name, help=help_text)
         sub.add_argument("--config", default=argparse.SUPPRESS)
-        if name in ("sync", "trim"):
-            sub.add_argument("--apply", action="store_true")
         if name == "sync":
             sub.add_argument("--dry-run", action="store_true")
             sub.add_argument("--force", action="store_true")
@@ -218,8 +210,8 @@ def main(argv=None) -> int:
         config = load_config(
             options.config,
             require_actual=options.command
-            in ("sync", "actual-accounts", "dedupe", "trim", "undo"),
-            require_accounts=options.command in ("sync", "dedupe", "trim"),
+            in ("sync", "actual-accounts", "dedupe", "undo"),
+            require_accounts=options.command in ("sync", "dedupe"),
         )
     except ConfigError as error:
         print(f"config: {error}", file=sys.stderr)
@@ -231,7 +223,6 @@ def main(argv=None) -> int:
         "tan": command_tan,
         "actual-accounts": command_actual_accounts,
         "dedupe": command_dedupe,
-        "trim": command_trim,
         "undo": command_undo,
     }
     try:
