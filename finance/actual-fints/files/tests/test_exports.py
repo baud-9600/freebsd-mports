@@ -1,10 +1,13 @@
+import importlib.util
 import unittest
 
-from actual_fints import cli, store
+from actual_fints import store
+
+HAVE_DEPS = all(importlib.util.find_spec(module) for module in ("fints", "actual"))
 
 
-class ExportsTest(unittest.TestCase):
-    """Guards the command surface: a missing function is only noticed at runtime."""
+class StoreExportsTest(unittest.TestCase):
+    """Guards the store surface: a missing function is only noticed at runtime."""
 
     def test_store_functions_exist(self):
         for name in (
@@ -17,7 +20,12 @@ class ExportsTest(unittest.TestCase):
         ):
             self.assertTrue(callable(getattr(store, name, None)), f"store.{name} is missing")
 
+
+@unittest.skipUnless(HAVE_DEPS, "needs fints and actualpy, which the port installs")
+class CliExportsTest(unittest.TestCase):
     def test_every_command_has_a_handler(self):
+        from actual_fints import cli
+
         handlers = {
             "sync": "command_sync",
             "accounts": "command_accounts",
