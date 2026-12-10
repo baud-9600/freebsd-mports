@@ -355,10 +355,16 @@ def import_transactions(config, plan, dry_run=False, log=print):
                     existing_ids.add(str(row.financial_id))
                 existing_by_day.setdefault((int(row.date), int(row.amount)), []).append(row)
 
-            added = skipped = 0
+            added = skipped = by_reference = 0
             for transaction in transactions:
-                if transaction["imported_id"] in existing_ids:
+                imported_id = transaction["imported_id"]
+                bare = imported_id.removeprefix("fints:")
+
+                # Exact match first: a row imported from CAMT elsewhere carries
+                # the bank's own reference in financial_id.
+                if imported_id in existing_ids or bare in existing_ids:
                     skipped += 1
+                    by_reference += 1
                     continue
 
                 key = (int(transaction["date"].strftime("%Y%m%d")), int(transaction["amount"]))
@@ -376,11 +382,11 @@ def import_transactions(config, plan, dry_run=False, log=print):
                     payee=transaction["payee"],
                     notes=transaction["notes"] or "",
                     amount=decimal.Decimal(transaction["amount"]) / 100,
-                    imported_id=transaction["imported_id"],
+                    imported_id=imported_id,
                     cleared=transaction["cleared"],
                     imported_payee=transaction["imported_payee"],
                 )
-            summary.append((account_id, len(transactions), added, skipped))
+            summary.append((account_id, len(transactions), added, skipped, by_reference))
 
         if not dry_run and any(entry[2] for entry in summary):
             actual.commit()
