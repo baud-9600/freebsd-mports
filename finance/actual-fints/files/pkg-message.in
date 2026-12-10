@@ -40,9 +40,17 @@ Before the first run:
 
      su -m actualbudget -c 'actual-fints sync --dry-run'
 
-Importing merges into the existing ledger: an entry whose imported_id is
-already in the account is skipped, and nothing already in the budget is
-deleted or changed.
+Importing trusts what is already in the ledger: a row whose bank reference is
+already known is skipped, otherwise day, amount, payee and notes are compared,
+and only an entry that matches none of them is added. Nothing is overwritten.
+
+Bound the import window per account with since/until; set until to the day
+before another sync source starts, so the two never overlap.
+
+Double imports can be inspected with
+
+  actual-fints dedupe --pick     # ask per finding
+  actual-fints dedupe --undo     # revert the last deleted batch
 
 The periodic hook /usr/local/etc/periodic/daily/actual-fints runs every day
 and imports at most once per month. A run that waits for an approval in the

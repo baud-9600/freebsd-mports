@@ -10,7 +10,7 @@ FreeBSD ports and ports overlay used by jails on `srv01`.
 | `audio/py-beetcamp` | 0.26.0 | Bandcamp autotagger source for beets |
 | `dns/technitium` | 15.6.2_1 | .NET 10 (`lang/dotnet`); `/usr/local/technitium`, data in `/var/db/technitium` |
 | `editors/trelay` | 0.2.0 | unofficial TypeRelay CLI; daemon mode, rc.d sync service, protocol 6 |
-| `finance/actual-fints` | 0.2.0 | imports FinTS/HBCI transactions (credit card, Tagesgeld) into Actual Budget; python-fints + actualpy |
+| `finance/actual-fints` | 0.3.0 | imports FinTS/HBCI transactions (credit card, Festgeld) into Actual Budget; python-fints + actualpy |
 | `multimedia/jellyfin` | 12.4_1 | overlay fix: match `libunwind-devel` by name (the `g…` package version does not satisfy `>0`) |
 | `net-p2p/slskd` | 0.26.2_1 | .NET 10, self-contained single-file build; fixed rc.d script |
 | `sysutils/anytype` | 1.4.3-2026-04-21 | self-hosted Anytype sync server |
@@ -70,15 +70,31 @@ and imports at most once a month: the importer records the month it finished,
 and a run that timed out waiting for an approval in the banking app is retried
 the next day instead of a month later.
 
+A TAN per statement fetch is the bank's PSD2 requirement, not a bug: the
+`tanMethod` in the config decides which generator or app it asks for. With a
+card-based generator (962/982) the daily hook cannot answer it, so disable it
+(`daily_actual_fints_enable="NO"`) and run `actual-fints sync` by hand.
+
+`accounts[].since` and `accounts[].until` bound the import window. Set `until`
+to the day before another sync source starts so the two never overlap.
+
 ```sh
 cp /usr/local/etc/actual-fints.json.sample /usr/local/etc/actual-fints.json
 chown root:actualbudget /usr/local/etc/actual-fints.json
 chmod 640 /usr/local/etc/actual-fints.json
 ```
 
-Importing goes through `importTransactions`, so entries are matched against
-the existing ledger instead of appended: a known bank reference is never
-imported twice, matching rows are only marked cleared, nothing is deleted.
+Importing trusts what is already in the ledger: a row whose bank reference is
+known is skipped, otherwise day, amount, payee and the notes are compared, and
+only an entry that matches none of them is added. Rows this tool writes carry
+the bank's own reference in `financial_id`.
+
+`actual-fints dedupe` finds rows that look double-imported, `--pick` asks per
+finding, `--undo` reverts the last deleted batch from the journal in
+`/var/db/actual-fints/dedupe-journal.jsonl`.
+
+Any change under `files/` needs a `PORTREVISION` bump: the port has no distfile,
+so poudriere sees no checksum change and would reuse the old package.
 
 ## Local UID/GID
 
