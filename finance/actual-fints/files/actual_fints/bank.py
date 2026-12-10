@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 
 from fints.client import FinTS3PinTanClient, NeedTANResponse
@@ -12,9 +13,13 @@ TAN_POLL_SECONDS = 5
 class BankAnswers(logging.Handler):
     """Keeps the failing HIRMS replies the bank sent.
 
-    A rejected dialog otherwise surfaces as "Could not find system_id", which
-    says nothing about the reason.
+    py-fints either logs them through _log_response (structured) or inside its
+    debug dump of the received message, so both shapes are parsed. A rejected
+    dialog otherwise surfaces as "Could not find system_id", which says nothing
+    about the reason.
     """
+
+    PAIR = re.compile(r"code = '(\d{4})',\s*text = '([^']*)'", re.S)
 
     def __init__(self):
         super().__init__(level=logging.DEBUG)
@@ -22,15 +27,24 @@ class BankAnswers(logging.Handler):
 
     def emit(self, record):
         code = getattr(record, "fints_response_code", None)
-        if code and not str(code).startswith(("0", "1")):
+        if code:
             text = getattr(record, "fints_response_text", "")
-            self.messages.append(f"{code} {text}".strip())
+            self._add(str(code), text)
+            return
+        for code, text in self.PAIR.findall(record.getMessage()):
+            self._add(code, text)
+
+    def _add(self, code, text):
+        if code.startswith(("0", "1")) or code == "9800":
+            return
+        entry = f"{code} {text}".strip()
+        if entry not in self.messages:
+            self.messages.append(entry)
 
     def summary(self) -> str:
         if not self.messages:
             return ""
-        unique = list(dict.fromkeys(self.messages))
-        return "; bank says: " + ", ".join(unique)
+        return "; bank says: " + ", ".join(self.messages)
 
 # Account type codes from the FinTS UPD, see the HIUPD segment definition.
 ACCOUNT_TYPES = (
@@ -91,6 +105,9 @@ class Bank:
     def __enter__(self):
         self.answers = BankAnswers()
         self._logger = logging.getLogger("fints")
+        self._old_level = self._logger.level
+        # The bank's reply codes only appear at debug level.
+        self._logger.setLevel(logging.DEBUG)
         self._logger.addHandler(self.answers)
         self.client = FinTS3PinTanClient(
             self.config.bank_id,
@@ -112,6 +129,7 @@ class Bank:
             return self.client.__exit__(*exc_info)
         finally:
             self._logger.removeHandler(self.answers)
+            self._logger.setLevel(self._old_level)
 
     # --- TAN -------------------------------------------------------------
 
