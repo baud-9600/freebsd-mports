@@ -138,25 +138,28 @@ class Bank:
         self._entered = False
         return self
 
-    def __exit__(self, *exc_info):
+    def __exit__(self, exc_type, exc, tb):
         try:
             if self._entered:
-                return self.client.__exit__(*exc_info)
+                self.client.__exit__(exc_type, exc, tb)
         finally:
-            try:
-                blob = self.client.deconstruct()
-                if blob:
-                    state = self._state_path
-                    state.write_bytes(blob)
-                    state.chmod(0o640)
-                    # Root writes must not lock out the periodic run, which
-                    # runs as the owner of the data directory.
-                    if os.geteuid() == 0:
-                        owner = state.parent.stat()
-                        os.chown(state, owner.st_uid, owner.st_gid)
-            except Exception:
-                # A state file that cannot be written is annoying, not fatal.
-                pass
+            # Only a run that got through without an exception leaves a state
+            # worth keeping; a half-finished dialog poisons the next start.
+            if exc_type is None:
+                try:
+                    blob = self.client.deconstruct()
+                    if blob:
+                        state = self._state_path
+                        state.write_bytes(blob)
+                        state.chmod(0o640)
+                        # Root writes must not lock out the periodic run, which
+                        # runs as the owner of the data directory.
+                        if os.geteuid() == 0:
+                            owner = state.parent.stat()
+                            os.chown(state, owner.st_uid, owner.st_gid)
+                except Exception:
+                    # A state file that cannot be written is annoying, not fatal.
+                    pass
             self._logger.removeHandler(self.answers)
             self._logger.setLevel(self._old_level)
 
