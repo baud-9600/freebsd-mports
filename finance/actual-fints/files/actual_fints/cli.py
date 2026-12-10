@@ -111,7 +111,7 @@ def command_balance(config, options) -> int:
     with Bank(config.bank, log, work_dir=config.actual.data_dir) as bank:
         bank.prepare()
         accounts = bank.accounts()
-        for mapping in selected:
+        for mapping in config.accounts:
             label = mapping.iban or mapping.account_number
             entry = find_account(accounts, mapping)
             if entry is None:
