@@ -2,6 +2,7 @@ import unittest
 from types import SimpleNamespace
 
 from actual_fints.store import (
+    _split_match,
     _as_date,
     _keeper,
     _incoming_matches,
@@ -56,6 +57,16 @@ class DedupeTest(unittest.TestCase):
         bare = entry("REWE", notes="")
         rich = entry("REWE", notes="Kartenzahlung")
         self.assertIs(_keeper([bare, rich]), rich)
+
+    def test_split_parts_add_up_to_the_booking(self):
+        a = entry("REWE")
+        a.amount = -3000
+        b = entry("REWE")
+        b.amount = -2000
+        c = entry("Shell")
+        c.amount = -5000
+        self.assertEqual(_split_match([a, b, c], -5000), [a, b])
+        self.assertIsNone(_split_match([a, b], -4999))
 
     def test_date_rendering(self):
         self.assertEqual(_as_date(20260911), "2026-09-11")

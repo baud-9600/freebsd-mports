@@ -283,6 +283,24 @@ def deduplicate(config, account_ids=None, apply=False, pick=False, log=print) ->
     return dropped
 
 
+def _split_match(rows, amount):
+    """Finds a few rows on the same day that add up to the bank's amount.
+
+    Actual may hold a booking as split parts only, so a 50 EUR debit can sit in
+    the ledger as 30 + 20. Returns the rows that add up, or None.
+    """
+    from itertools import combinations
+
+    pool = [row for row in rows if abs(int(row.amount)) <= abs(amount) and int(row.amount) != 0]
+    for size in (2, 3, 4):
+        if len(pool) < size:
+            break
+        for combo in combinations(pool, size):
+            if sum(int(row.amount) for row in combo) == amount:
+                return list(combo)
+    return None
+
+
 def _incoming_matches(existing, incoming: dict) -> bool:
     """Is this incoming booking already in the ledger?
 
@@ -350,6 +368,27 @@ def import_transactions(config, plan, dry_run=False, explain=False, windows=None
                 if hits:
                     skipped += 1
                     matched_ids.update(str(row.id) for row in hits)
+                    continue
+
+                # Split parts carry the money but not the booking's amount, so
+                # try a combination on the same day before calling it new.
+                day_rows = [
+                    row
+                    for (day, _), rows in existing_by_day.items()
+                    if day == key[0]
+                    for row in rows
+                    if str(row.id) not in matched_ids
+                ]
+                split = _split_match(day_rows, key[1])
+                if split:
+                    skipped += 1
+                    matched_ids.update(str(row.id) for row in split)
+                    if explain:
+                        log(
+                            f"{account.name}: matched as split "
+                            f"{_as_date(key[0])} {key[1] / 100:>8.2f} "
+                            f"from {len(split)} rows"
+                        )
                     continue
 
                 if explain:
