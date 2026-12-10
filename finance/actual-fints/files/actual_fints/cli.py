@@ -184,8 +184,14 @@ def command_sync(config, options) -> int:
             start = since_for(config, mapping, options)
             end = until_for(mapping, options)
             log(f"{label}: fetching {start.isoformat()} .. {end.isoformat()}")
-            transactions, skipped = to_actual(
-                bank.transactions(entry, start, end)
+            raw = bank.transactions(entry, start, end)
+            transactions, skipped = to_actual(raw)
+            bank_sum = sum(t["amount"] for t in transactions)
+            ledger_sum = store.ledger_sum(config.actual, mapping.account_id, start, end)
+            log(
+                f"{label}: bank sum {bank_sum / 100:>9.2f}, "
+                f"ledger sum {ledger_sum / 100:>9.2f}, "
+                f"delta {(ledger_sum - bank_sum) / 100:+.2f}"
             )
             if skipped:
                 log(f"{label}: skipped {len(skipped)} entry/entries without usable data")
@@ -193,7 +199,9 @@ def command_sync(config, options) -> int:
                     log(f"{label}: skipped {describe_skipped(entry)}")
             plan.append((mapping.account_id, transactions))
 
-    summary = store.import_transactions(config.actual, plan, dry_run=options.dry_run, log=log)
+    summary = store.import_transactions(
+        config.actual, plan, dry_run=options.dry_run, explain=options.explain, log=log
+    )
     for account_id, fetched, added, skipped, by_reference in summary:
         log(
             f"{account_id}: {fetched} entries, {added} new, "
@@ -232,6 +240,7 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--force", action="store_true")
             sub.add_argument("--since")
             sub.add_argument("--until")
+            sub.add_argument("--explain", action="store_true")
         if name == "dedupe":
             sub.add_argument("--apply", action="store_true")
             sub.add_argument("--pick", action="store_true")

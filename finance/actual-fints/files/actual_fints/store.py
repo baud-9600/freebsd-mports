@@ -151,6 +151,26 @@ def undo_last(config, log=print) -> int:
     return restored
 
 
+def ledger_sum(config, account_id, start=None, end=None) -> int:
+    """Sum of the ledger rows of one account inside a window, in cents."""
+    from actual.queries import get_accounts, get_transactions
+
+    low = int(start.strftime("%Y%m%d")) if start else 0
+    high = int(end.strftime("%Y%m%d")) if end else 99999999
+    total = 0
+    with _open(config) as actual:
+        session = actual.session
+        for account in get_accounts(session):
+            if str(account.id) != str(account_id):
+                continue
+            for transaction in get_transactions(session, account=account):
+                if transaction.tombstone:
+                    continue
+                if low <= int(transaction.date) <= high:
+                    total += int(transaction.amount)
+    return total
+
+
 def _incoming_matches(existing, incoming: dict) -> bool:
     """Is this incoming booking already in the ledger?
 
@@ -169,7 +189,7 @@ def _incoming_matches(existing, incoming: dict) -> bool:
     return _jaccard(existing_notes, incoming_notes)
 
 
-def import_transactions(config, plan, dry_run=False, log=print):
+def import_transactions(config, plan, dry_run=False, explain=False, log=print):
     """plan: list of (actual_account_id, [transaction dict, ...]).
 
     Returns (account_id, fetched, added, skipped) per account.
@@ -213,6 +233,14 @@ def import_transactions(config, plan, dry_run=False, log=print):
                 if any(_incoming_matches(row, transaction) for row in existing_by_day.get(key, [])):
                     skipped += 1
                     continue
+
+                if explain:
+                    log(
+                        f"{account.name}: new {transaction['date']} "
+                        f"{transaction['amount'] / 100:>8.2f} "
+                        f"{transaction['payee'][:32]:32s} "
+                        f"{(transaction['notes'] or '')[:48]}"
+                    )
 
                 added += 1
                 if dry_run:
