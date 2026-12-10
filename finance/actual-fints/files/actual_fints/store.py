@@ -31,6 +31,15 @@ def list_accounts(config) -> list[tuple[str, str]]:
         return [(str(account.id), account.name) for account in get_accounts(actual.session)]
 
 
+def _is_child(transaction) -> bool:
+    """A split's parts are not bookings of their own.
+
+    Actual stores the full amount on the parent and the parts as children, so
+    counting both would inflate every sum and confuse the matching.
+    """
+    return bool(getattr(transaction, "is_child", 0) or getattr(transaction, "isChild", 0))
+
+
 def account_balances(config, account_ids) -> list[tuple[str, int]]:
     """Ledger sum per account, in cents, skipping deleted rows."""
     from actual.queries import get_accounts, get_transactions
@@ -45,7 +54,7 @@ def account_balances(config, account_ids) -> list[tuple[str, int]]:
             total = sum(
                 int(transaction.amount)
                 for transaction in get_transactions(session, account=account)
-                if not transaction.tombstone
+                if not transaction.tombstone and not _is_child(transaction)
             )
             balances.append((str(account.id), total))
     return balances
@@ -166,7 +175,7 @@ def ledger_window(config, account_id, start=None, end=None) -> dict:
             if str(account.id) != str(account_id):
                 continue
             for transaction in get_transactions(session, account=account):
-                if transaction.tombstone:
+                if transaction.tombstone or _is_child(transaction):
                     continue
                 if low <= int(transaction.date) <= high:
                     total += int(transaction.amount)
@@ -203,7 +212,7 @@ def deduplicate(config, account_ids=None, apply=False, pick=False, log=print) ->
 
             groups: dict[tuple, list] = {}
             for transaction in get_transactions(session, account=account):
-                if transaction.tombstone:
+                if transaction.tombstone or _is_child(transaction):
                     continue
                 groups.setdefault((transaction.date, transaction.amount), []).append(transaction)
 
@@ -319,7 +328,7 @@ def import_transactions(config, plan, dry_run=False, explain=False, windows=None
             existing_ids: set[str] = set()
             existing_by_day: dict[tuple[int, int], list] = {}
             for row in get_transactions(session, account=account):
-                if row.tombstone:
+                if row.tombstone or _is_child(row):
                     continue
                 if row.financial_id:
                     existing_ids.add(str(row.financial_id))

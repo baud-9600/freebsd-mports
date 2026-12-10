@@ -2,6 +2,7 @@ import unittest
 from types import SimpleNamespace
 
 from actual_fints.store import (
+    _is_child,
     _as_date,
     _keeper,
     _incoming_matches,
@@ -56,6 +57,14 @@ class DedupeTest(unittest.TestCase):
         bare = entry("REWE", notes="")
         rich = entry("REWE", notes="Kartenzahlung")
         self.assertIs(_keeper([bare, rich]), rich)
+
+    def test_split_parts_are_recognised(self):
+        parent = entry("REWE")
+        parent.is_child = 0
+        child = entry("REWE")
+        child.is_child = 1
+        self.assertFalse(_is_child(parent))
+        self.assertTrue(_is_child(child))
 
     def test_date_rendering(self):
         self.assertEqual(_as_date(20260911), "2026-09-11")
