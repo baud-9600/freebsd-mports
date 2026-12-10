@@ -308,14 +308,34 @@ class Bank:
             )
         return merged
 
+    def _expand(self, item):
+        """Unpacks what py-fints returns for the CAMT path.
+
+        Some statements come back as nested containers: a list holding the
+        raw camt.052 document (or a list of Nones for empty touchdown slots)
+        instead of ready-made transactions.
+        """
+        from fints.camt_parser import camt053_to_dict
+        from fints.models import Transaction as FinTsTransaction
+
+        if isinstance(item, (list, tuple)):
+            for sub in item:
+                yield from self._expand(sub)
+        elif isinstance(item, (bytes, bytearray)):
+            head = bytes(item[:512])
+            if b"<Document" in head or b"<?xml" in bytes(item[:64]):
+                for entry in camt053_to_dict(bytes(item)):
+                    yield FinTsTransaction(entry)
+        elif item is not None:
+            yield item
+
     def transactions(self, entry: dict, start, end) -> list:
         account = entry.get("sepa")
         number = entry.get("account_number") or ""
 
         if account is not None:
-            transactions = self._run(
-                lambda: self.client.get_transactions(account, start, end)
-            )
+            raw = self._run(lambda: self.client.get_transactions(account, start, end))
+            transactions = list(self._expand(raw))
             if transactions:
                 return transactions
 
