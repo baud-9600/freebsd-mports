@@ -124,6 +124,8 @@ def command_balance(config, options) -> int:
                 value = getattr(balance, "amount", None)
                 if value is None:
                     value = getattr(balance, "value", None)
+                # py-fints wraps it in its own Amount(amount, currency).
+                value = getattr(value, "amount", value)
                 if value is not None:
                     bank_amount = int(round(float(value) * 100))
 
