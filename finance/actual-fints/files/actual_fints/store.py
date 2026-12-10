@@ -50,11 +50,20 @@ def _same_payee(left, right) -> bool:
     return len(shared) >= max(1, min(len(tokens_left), len(tokens_right)) // 2)
 
 
+def _is_imported(transaction) -> bool:
+    """Only rows this tool wrote carry the `fints:` prefix.
+
+    Enable Banking rows also have a financial_id, so bare truthiness would
+    confuse the two sources.
+    """
+    return str(getattr(transaction, "financial_id", "") or "").startswith("fints:")
+
+
 def _keeper(cluster):
-    """Prefers the row that carries a bank id: that is the one we imported."""
-    with_id = [entry for entry in cluster if getattr(entry, "financial_id", None)]
-    if len(with_id) == 1:
-        return with_id[0]
+    """Prefers the row that was already there; our import is the duplicate."""
+    existing = [entry for entry in cluster if not _is_imported(entry)]
+    if len(existing) == 1:
+        return existing[0]
     return max(cluster, key=lambda entry: len(entry.notes or ""))
 
 
@@ -141,7 +150,7 @@ def trim(config, account_maps, apply=False, log=print) -> int:
             cutoff = int(mapping.until.replace("-", ""))
 
             for transaction in get_transactions(session, account=account):
-                if transaction.tombstone or not transaction.financial_id:
+                if transaction.tombstone or not _is_imported(transaction):
                     continue
                 if int(transaction.date) <= cutoff:
                     continue

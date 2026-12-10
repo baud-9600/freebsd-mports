@@ -1,7 +1,7 @@
 import unittest
 from types import SimpleNamespace
 
-from actual_fints.store import _as_date, _keeper, _same_payee, _tokens
+from actual_fints.store import _as_date, _is_imported, _keeper, _same_payee, _tokens
 
 
 def entry(payee, financial_id=None, notes=""):
@@ -20,11 +20,18 @@ class DedupeTest(unittest.TestCase):
         self.assertFalse(_same_payee(entry("REWE Markt GmbH"), entry("Shell Tankstelle")))
         self.assertFalse(_same_payee(entry("REWE Markt"), entry("")))
 
-    def test_keeper_prefers_the_imported_row(self):
-        old = entry("REWE Markt", financial_id=None)
-        new = entry("REWE Markt", financial_id="fints:REF-1")
-        self.assertIs(_keeper([old, new]), new)
-        self.assertIs(_keeper([new, old]), new)
+    def test_only_our_rows_count_as_imported(self):
+        self.assertTrue(_is_imported(entry("REWE", financial_id="fints:REF-1")))
+        self.assertFalse(_is_imported(entry("REWE", financial_id="eb-4711")))
+        self.assertFalse(_is_imported(entry("REWE")))
+
+    def test_keeper_prefers_the_row_that_was_already_there(self):
+        imported = entry("REWE Markt", financial_id="fints:REF-1")
+        from_eb = entry("REWE Markt", financial_id="eb-4711")
+        self.assertIs(_keeper([imported, from_eb]), from_eb)
+
+        plain = entry("REWE Markt")
+        self.assertIs(_keeper([imported, plain]), plain)
 
     def test_keeper_falls_back_to_the_row_with_notes(self):
         bare = entry("REWE", notes="")
