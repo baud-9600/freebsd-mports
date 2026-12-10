@@ -105,6 +105,39 @@ def command_actual_accounts(config, options) -> int:
     return EXIT_OK
 
 
+def command_balance(config, options) -> int:
+    ledger = dict(store.account_balances(config.actual, [m.account_id for m in config.accounts]))
+
+    with Bank(config.bank, log, work_dir=config.actual.data_dir) as bank:
+        bank.prepare()
+        accounts = bank.accounts()
+        for mapping in config.accounts:
+            label = mapping.iban or mapping.account_number
+            entry = find_account(accounts, mapping)
+            if entry is None:
+                log(f"{label}: not among the bank's accounts")
+                continue
+
+            balance = bank.balance(entry)
+            bank_amount = None
+            if balance is not None:
+                value = getattr(balance, "amount", None)
+                if value is None:
+                    value = getattr(balance, "value", None)
+                if value is not None:
+                    bank_amount = int(round(float(value) * 100))
+
+            ours = ledger.get(str(mapping.account_id))
+            if bank_amount is None or ours is None:
+                log(f"{label}: bank={bank_amount} ledger={ours}")
+                continue
+
+            delta = ours - bank_amount
+            marker = "" if delta == 0 else f"  <-- {delta / 100:+.2f}"
+            log(f"{label}: bank={bank_amount / 100:>9.2f} ledger={ours / 100:>9.2f}{marker}")
+    return EXIT_OK
+
+
 def command_dedupe(config, options) -> int:
     if options.undo:
         store.undo_last(config.actual, log=log)
@@ -186,6 +219,7 @@ def build_parser() -> argparse.ArgumentParser:
         ("accounts", "list the accounts the bank delivers over FinTS"),
         ("tan", "list the TAN methods the bank offers"),
         ("actual-accounts", "list the accounts of the Actual budget"),
+        ("balance", "compare the bank's balance with the ledger"),
         ("dedupe", "drop transactions that were imported twice"),
         ("undo", "undo the last dedupe run"),
     ):
@@ -210,8 +244,8 @@ def main(argv=None) -> int:
         config = load_config(
             options.config,
             require_actual=options.command
-            in ("sync", "actual-accounts", "dedupe", "undo"),
-            require_accounts=options.command in ("sync", "dedupe"),
+            in ("sync", "actual-accounts", "balance", "dedupe", "undo"),
+            require_accounts=options.command in ("sync", "balance", "dedupe"),
         )
     except ConfigError as error:
         print(f"config: {error}", file=sys.stderr)
@@ -222,6 +256,7 @@ def main(argv=None) -> int:
         "accounts": command_accounts,
         "tan": command_tan,
         "actual-accounts": command_actual_accounts,
+        "balance": command_balance,
         "dedupe": command_dedupe,
         "undo": command_undo,
     }

@@ -337,6 +337,13 @@ class Bank:
         elif item is not None:
             yield item
 
+    def balance(self, entry: dict):
+        """Booked balance as the bank reports it; needs no TAN."""
+        account = entry.get("sepa")
+        if account is None:
+            return None
+        return self._run(lambda: self.client.get_balance(account))
+
     def transactions(self, entry: dict, start, end) -> list:
         account = entry.get("sepa")
         number = entry.get("account_number") or ""

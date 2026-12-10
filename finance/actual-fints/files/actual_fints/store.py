@@ -31,6 +31,26 @@ def list_accounts(config) -> list[tuple[str, str]]:
         return [(str(account.id), account.name) for account in get_accounts(actual.session)]
 
 
+def account_balances(config, account_ids) -> list[tuple[str, int]]:
+    """Ledger sum per account, in cents, skipping deleted rows."""
+    from actual.queries import get_accounts, get_transactions
+
+    wanted = {str(account_id) for account_id in account_ids}
+    balances = []
+    with _open(config) as actual:
+        session = actual.session
+        for account in get_accounts(session):
+            if str(account.id) not in wanted:
+                continue
+            total = sum(
+                int(transaction.amount)
+                for transaction in get_transactions(session, account=account)
+                if not transaction.tombstone
+            )
+            balances.append((str(account.id), total))
+    return balances
+
+
 def _payee_name(transaction) -> str:
     payee = getattr(transaction, "payee", None)
     return getattr(payee, "name", "") or ""
