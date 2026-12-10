@@ -111,7 +111,7 @@ def command_balance(config, options) -> int:
     with Bank(config.bank, log, work_dir=config.actual.data_dir) as bank:
         bank.prepare()
         accounts = bank.accounts()
-        for mapping in config.accounts:
+        for mapping in selected:
             label = mapping.iban or mapping.account_number
             entry = find_account(accounts, mapping)
             if entry is None:
@@ -160,12 +160,55 @@ def command_undo(config, options) -> int:
     return EXIT_OK
 
 
+def select_accounts(config, wanted) -> list:
+    """Narrows the configured mappings to the ones the caller asked for.
+
+    Accepts an IBAN, the account number, the Actual account id or its name.
+    """
+    if not wanted:
+        return config.accounts
+
+    names = {account_id: name for account_id, name in store.list_accounts(config.actual)}
+    keys = {value.strip().lower() for value in wanted if value and value.strip()}
+
+    chosen = []
+    for mapping in config.accounts:
+        candidates = {mapping.account_id.lower()}
+        if mapping.iban:
+            candidates.add(mapping.iban.lower())
+        if mapping.account_number:
+            candidates.add(mapping.account_number.lower().lstrip("0"))
+        name = names.get(mapping.account_id)
+        if name:
+            candidates.add(name.lower())
+        if candidates & keys:
+            chosen.append(mapping)
+
+    if not chosen:
+        raise ConfigError(
+            "no configured account matches "
+            + ", ".join(sorted(keys))
+            + "; known: "
+            + ", ".join(
+                f"{mapping.iban or mapping.account_number} ({names.get(mapping.account_id, '?')})"
+                for mapping in config.accounts
+            )
+        )
+    return chosen
+
+
 def command_sync(config, options) -> int:
     month = datetime.date.today().strftime("%Y-%m")
     state_path = _state_path(config)
     state = load_state(state_path)
+    selected = select_accounts(config, options.account)
 
-    if not options.force and not options.dry_run and state.get("last_success_month") == month:
+    if (
+        not options.account
+        and not options.force
+        and not options.dry_run
+        and state.get("last_success_month") == month
+    ):
         log(f"already imported for {month}, nothing to do")
         return EXIT_OK
 
@@ -174,7 +217,7 @@ def command_sync(config, options) -> int:
     with Bank(config.bank, log, work_dir=config.actual.data_dir) as bank:
         bank.prepare()
         accounts = bank.accounts()
-        for mapping in config.accounts:
+        for mapping in selected:
             label = mapping.iban or mapping.account_number
             entry = find_account(accounts, mapping)
             if entry is None:
@@ -257,6 +300,12 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--since")
             sub.add_argument("--until")
             sub.add_argument("--explain", action="store_true")
+            sub.add_argument(
+                "--account",
+                action="append",
+                metavar="IBAN|ID|NAME",
+                help="sync only this account (repeatable)",
+            )
         if name == "dedupe":
             sub.add_argument("--apply", action="store_true")
             sub.add_argument("--pick", action="store_true")
