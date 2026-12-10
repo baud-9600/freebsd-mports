@@ -27,6 +27,12 @@ class DedupeTest(unittest.TestCase):
         self.assertFalse(_same_payee(entry("REWE Markt GmbH"), entry("Shell Tankstelle")))
         self.assertFalse(_same_payee(entry("REWE Markt"), entry("")))
 
+    def test_renamed_payee_still_matches_on_the_notes(self):
+        existing = entry("REWE Markt")
+        existing.notes = "Kartenzahlung | Einkauf 4711"
+        incoming = {"payee": "Lebensmittel", "notes": "Kartenzahlung | Einkauf 4711"}
+        self.assertTrue(_incoming_matches(existing, incoming))
+
     def test_incoming_matches_uses_the_notes(self):
         existing = entry("REWE Markt")
         existing.notes = "Kartenzahlung | Einkauf 4711"

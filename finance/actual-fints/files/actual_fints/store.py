@@ -277,19 +277,15 @@ def deduplicate(config, account_ids=None, apply=False, pick=False, log=print) ->
 def _incoming_matches(existing, incoming: dict) -> bool:
     """Is this incoming booking already in the ledger?
 
-    Same day and amount is only the candidate filter; the purpose text in the
-    notes is what actually distinguishes two bookings of equal value.
+    Same day and amount is only the candidate filter. The purpose text decides:
+    a payee may have been renamed in Actual, so it is only consulted when one
+    side has no notes at all.
     """
-    payee_ok = _overlap(_tokens(_payee_name(existing)), _tokens(incoming.get("payee") or ""))
-    if not payee_ok:
-        return False
     existing_notes = _tokens(getattr(existing, "notes", "") or "")
     incoming_notes = _tokens(incoming.get("notes") or "")
-    if not existing_notes or not incoming_notes:
-        # One side has no purpose text, so day, amount and payee are all we
-        # have; assume the booking is known rather than duplicating it.
-        return True
-    return _jaccard(existing_notes, incoming_notes)
+    if existing_notes and incoming_notes:
+        return _jaccard(existing_notes, incoming_notes)
+    return _overlap(_tokens(_payee_name(existing)), _tokens(incoming.get("payee") or ""))
 
 
 def import_transactions(config, plan, dry_run=False, explain=False, windows=None, log=print):
