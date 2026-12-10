@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from actual_fints.store import (
     _as_date,
     _keeper,
+    _incoming_matches,
     _same_booking,
     _same_payee,
     _tokens,
@@ -25,6 +26,14 @@ class DedupeTest(unittest.TestCase):
         self.assertTrue(_same_payee(entry("PayPal Europe S.a.r.l."), entry("PAYPAL EUROPE")))
         self.assertFalse(_same_payee(entry("REWE Markt GmbH"), entry("Shell Tankstelle")))
         self.assertFalse(_same_payee(entry("REWE Markt"), entry("")))
+
+    def test_incoming_matches_uses_the_notes(self):
+        existing = entry("REWE Markt")
+        existing.notes = "Kartenzahlung | Einkauf 4711"
+        incoming = {"payee": "REWE Markt", "notes": "Kartenzahlung | Einkauf 0815"}
+        self.assertFalse(_incoming_matches(existing, incoming))
+        incoming["notes"] = "Kartenzahlung | Einkauf 4711"
+        self.assertTrue(_incoming_matches(existing, incoming))
 
     def test_same_booking_needs_the_notes_too(self):
         penguins = entry("REWE Markt")
