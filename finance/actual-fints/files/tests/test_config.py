@@ -85,9 +85,16 @@ class ConfigTest(unittest.TestCase):
 
     def test_bank_only_config_is_enough_for_tan_and_accounts(self):
         partial = {"bank": raw()["bank"]}
-        config = parse_config(partial, strict=False)
+        config = parse_config(partial, require_actual=False, require_accounts=False)
         self.assertEqual(config.bank.bank_id, "83094495")
         self.assertEqual(config.accounts, [])
+
+    def test_actual_accounts_needs_the_budget_but_no_mapping_yet(self):
+        raw_config = {"bank": raw()["bank"], "actual": raw()["actual"]}
+        config = parse_config(raw_config, require_actual=True, require_accounts=False)
+        self.assertEqual(config.accounts, [])
+        with self.assertRaises(ConfigError):
+            parse_config(raw_config, require_actual=True, require_accounts=True)
 
     def test_strict_mode_still_requires_the_actual_half(self):
         with self.assertRaises(ConfigError):

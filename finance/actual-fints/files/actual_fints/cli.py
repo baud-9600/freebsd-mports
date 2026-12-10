@@ -162,7 +162,9 @@ def main(argv=None) -> int:
     options = build_parser().parse_args(argv)
     try:
         config = load_config(
-            options.config, strict=options.command in ("sync", "actual-accounts")
+            options.config,
+            require_actual=options.command in ("sync", "actual-accounts"),
+            require_accounts=options.command == "sync",
         )
     except ConfigError as error:
         print(f"config: {error}", file=sys.stderr)
