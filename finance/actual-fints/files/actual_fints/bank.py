@@ -203,27 +203,32 @@ class Bank:
     def _describe_challenge(self, challenge) -> str:
         """Turns the challenge into one short line and files any image away.
 
-        SmartTAN photo sends the colour code as a PNG data URI; printing it
-        would bury the log, and the user has to scan it from a file anyway.
+        py-fints hands over the HITAN segment: photoTAN and QR procedures put
+        an image into `challenge_matrix`, chipTAN puts a flicker code into
+        `challenge_hhduc`, everything else is text.
         """
-        import base64
-        import re as _re
-        import tempfile
         from pathlib import Path
 
-        request = getattr(challenge, "tan_request", None) or ""
-        match = _re.match(r"data:image/(\w+);base64,(.*)", request, _re.S)
-        if not match:
-            return " ".join(request.split())[:160] or "see banking app"
+        matrix = getattr(challenge, "challenge_matrix", None)
+        if matrix:
+            mime, payload = matrix
+            suffix = (mime.split("/")[-1] or "png").replace("jpeg", "jpg")
+            directory = Path(self.work_dir) / "tan"
+            directory.mkdir(parents=True, exist_ok=True)
+            path = directory / f"challenge-{time.strftime('%Y%m%d-%H%M%S')}.{suffix}"
+            path.write_bytes(payload)
+            path.chmod(0o640)
+            self.log(f"challenge image written to {path}")
+            return f"scan {path}"
 
-        suffix, payload = match.groups()
-        directory = Path(self.work_dir) / "tan"
-        directory.mkdir(parents=True, exist_ok=True)
-        path = directory / f"challenge-{time.strftime('%Y%m%d-%H%M%S')}.{suffix}"
-        path.write_bytes(base64.b64decode(payload))
-        path.chmod(0o640)
-        self.log(f"challenge image written to {path}")
-        return f"scan {path}"
+        hhduc = getattr(challenge, "challenge_hhduc", None)
+        if hhduc:
+            return f"chipTAN code {hhduc[:64]}"
+
+        text = " ".join(str(getattr(challenge, "challenge", "") or "").split())
+        if not text:
+            return "see banking app"
+        return text[:160]
 
     def _solve_tan(self, challenge):
         """Answers a TAN challenge and keeps answering until the bank is happy.
