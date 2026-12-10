@@ -1,6 +1,6 @@
-# FreeBSD ports overlay
+# FreeBSD ports and ports overlay
 
-FreeBSD ports overlay used by the Sylve jails on `srv01`.
+FreeBSD ports and ports overlay used by jails on `srv01`.
 
 ## Ports in this overlay
 
