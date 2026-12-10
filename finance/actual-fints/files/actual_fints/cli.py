@@ -170,6 +170,7 @@ def command_sync(config, options) -> int:
         return EXIT_OK
 
     plan = []
+    windows = {}
     with Bank(config.bank, log, work_dir=config.actual.data_dir) as bank:
         bank.prepare()
         accounts = bank.accounts()
@@ -198,9 +199,15 @@ def command_sync(config, options) -> int:
                 for entry in skipped[:3]:
                     log(f"{label}: skipped {describe_skipped(entry)}")
             plan.append((mapping.account_id, transactions))
+            windows[str(mapping.account_id)] = (start, end)
 
     summary = store.import_transactions(
-        config.actual, plan, dry_run=options.dry_run, explain=options.explain, log=log
+        config.actual,
+        plan,
+        dry_run=options.dry_run,
+        explain=options.explain,
+        windows=windows,
+        log=log,
     )
     for account_id, fetched, added, skipped, by_reference in summary:
         log(

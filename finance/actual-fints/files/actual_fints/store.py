@@ -292,7 +292,7 @@ def _incoming_matches(existing, incoming: dict) -> bool:
     return _jaccard(existing_notes, incoming_notes)
 
 
-def import_transactions(config, plan, dry_run=False, explain=False, log=print):
+def import_transactions(config, plan, dry_run=False, explain=False, windows=None, log=print):
     """plan: list of (actual_account_id, [transaction dict, ...]).
 
     Returns (account_id, fetched, added, skipped) per account.
@@ -321,6 +321,7 @@ def import_transactions(config, plan, dry_run=False, explain=False, log=print):
                 existing_by_day.setdefault((int(row.date), int(row.amount)), []).append(row)
 
             added = skipped = by_reference = 0
+            matched_ids: set[str] = set()
             for transaction in transactions:
                 imported_id = transaction["imported_id"]
                 bare = imported_id.removeprefix("fints:")
@@ -330,11 +331,20 @@ def import_transactions(config, plan, dry_run=False, explain=False, log=print):
                 if imported_id in existing_ids or bare in existing_ids:
                     skipped += 1
                     by_reference += 1
+                    for row in existing_by_day.get(
+                        (int(transaction["date"].strftime("%Y%m%d")), int(transaction["amount"])), []
+                    ):
+                        matched_ids.add(str(row.id))
                     continue
 
                 key = (int(transaction["date"].strftime("%Y%m%d")), int(transaction["amount"]))
-                if any(_incoming_matches(row, transaction) for row in existing_by_day.get(key, [])):
+                hits = [
+                    row for row in existing_by_day.get(key, [])
+                    if _incoming_matches(row, transaction)
+                ]
+                if hits:
                     skipped += 1
+                    matched_ids.update(str(row.id) for row in hits)
                     continue
 
                 if explain:
@@ -360,6 +370,24 @@ def import_transactions(config, plan, dry_run=False, explain=False, log=print):
                     imported_payee=transaction["imported_payee"],
                 )
             summary.append((account_id, len(transactions), added, skipped, by_reference))
+
+            if explain:
+                start, end = (windows or {}).get(str(account_id), (None, None))
+                low = int(start.strftime("%Y%m%d")) if start else 0
+                high = int(end.strftime("%Y%m%d")) if end else 99999999
+                for (date, amount), rows in sorted(existing_by_day.items()):
+                    if not low <= date <= high:
+                        continue
+                    for row in rows:
+                        if str(row.id) in matched_ids:
+                            continue
+                        if getattr(row, "starting_balance_flag", 0):
+                            continue
+                        log(
+                            f"{account.name}: ledger only {_as_date(date)} "
+                            f"{amount / 100:>8.2f} {_payee_name(row)[:32]:32s} "
+                            f"{(row.notes or '')[:48]}"
+                        )
 
         if not dry_run and any(entry[2] for entry in summary):
             actual.commit()
