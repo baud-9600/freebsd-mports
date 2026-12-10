@@ -182,7 +182,15 @@ class Bank:
 
         methods = self.tan_methods()
         if not methods:
-            raise BankError("the bank reported no TAN method")
+            # With a restored client state the bank parameters may be absent,
+            # so the advertised list is empty even though a method is set.
+            if not self.config.tan_method:
+                raise BankError("the bank reported no TAN method")
+            chosen = str(self.config.tan_method)
+            self.log(f"using the configured TAN method {chosen}")
+            self.client.set_tan_mechanism(chosen)
+            self._open_dialog()
+            return chosen
 
         wanted = self.config.tan_method
         if wanted:
