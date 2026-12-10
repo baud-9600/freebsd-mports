@@ -195,18 +195,14 @@ class Bank:
     def _prompt(self, challenge) -> str:
         import sys
 
-        label = self._describe_challenge(challenge)
         if not sys.stdin.isatty():
-            raise TanTimeout(f"TAN required ({label}) and no terminal to enter it")
-        return input(f"TAN ({label}): ").strip()
+            raise TanTimeout(
+                f"TAN required ({self._describe_challenge(challenge)}) and no terminal to enter it"
+            )
+        return input("TAN: ").strip()
 
-    def _describe_challenge(self, challenge) -> str:
-        """Turns the challenge into one short line and files any image away.
-
-        py-fints hands over the HITAN segment: photoTAN and QR procedures put
-        an image into `challenge_matrix`, chipTAN puts a flicker code into
-        `challenge_hhduc`, everything else is text.
-        """
+    def _challenge_lines(self, challenge) -> list[str]:
+        """Explains the challenge; photoTAN images are filed away, not printed."""
         from pathlib import Path
 
         matrix = getattr(challenge, "challenge_matrix", None)
@@ -218,17 +214,25 @@ class Bank:
             path = directory / f"challenge-{time.strftime('%Y%m%d-%H%M%S')}.{suffix}"
             path.write_bytes(payload)
             path.chmod(0o640)
-            self.log(f"challenge image written to {path}")
-            return f"scan {path}"
+            return [
+                f"challenge image written to {path}",
+                "open it, scan it with the TAN generator, then enter the TAN",
+            ]
 
         hhduc = getattr(challenge, "challenge_hhduc", None)
         if hhduc:
-            return f"chipTAN code {hhduc[:64]}"
+            return [f"chipTAN code for the generator: {hhduc[:200]}"]
 
-        text = " ".join(str(getattr(challenge, "challenge", "") or "").split())
-        if not text:
-            return "see banking app"
-        return text[:160]
+        text = str(getattr(challenge, "challenge", "") or "")
+        # py-fints leaves the bank's HTML in place for structured challenges.
+        text = re.sub(r"<br\s*/?>", "\n", text, flags=re.I)
+        text = re.sub(r"<[^>]+>", " ", text)
+        lines = [" ".join(line.split()) for line in text.splitlines()]
+        return [line for line in lines if line] or ["see banking app"]
+
+    def _describe_challenge(self, challenge) -> str:
+        lines = self._challenge_lines(challenge)
+        return " / ".join(lines)[:160]
 
     def _solve_tan(self, challenge):
         """Answers a TAN challenge and keeps answering until the bank is happy.
@@ -245,6 +249,8 @@ class Bank:
                 time.sleep(TAN_POLL_SECONDS)
                 answer = ""
             else:
+                for line in self._challenge_lines(challenge):
+                    self.log(line)
                 answer = self._prompt(challenge)
 
             try:
