@@ -75,22 +75,22 @@ def _append_journal(config, entry: dict) -> None:
     path.chmod(0o640)
 
 
-def undo_dedupe(config, log=print) -> int:
-    """Brings back what the last dedupe run deleted."""
+def undo_last(config, log=print) -> int:
+    """Brings back what the last dedupe or trim run deleted."""
     from actual.queries import get_accounts, get_transactions
 
     path = _journal_path(config)
     if not path.is_file():
-        log("no dedupe journal, nothing to undo")
+        log("no journal, nothing to undo")
         return 0
 
     entries = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     if not entries:
-        log("the dedupe journal is empty")
+        log("the journal is empty")
         return 0
     last = entries[-1]
     if last.get("undone"):
-        log("the last dedupe run was already undone")
+        log(f"the last {last.get('kind', 'run')} was already undone")
         return 0
 
     wanted = {item["id"] for item in last.get("deleted", [])}
@@ -112,8 +112,73 @@ def undo_dedupe(config, log=print) -> int:
         "\n".join(json.dumps(entry, ensure_ascii=False) for entry in entries) + "\n",
         encoding="utf-8",
     )
-    log(f"restored {restored} transaction(s) from the last dedupe run")
+    log(f"restored {restored} transaction(s) from the last {last.get('kind', 'run')}")
     return restored
+
+
+def trim(config, account_maps, apply=False, log=print) -> int:
+    """Drops imported rows that fall into a window another source covers.
+
+    Per account mapping `until` marks the last day FinTS is authoritative; rows
+    we imported (they carry a financial_id) after that day are duplicates of the
+    other sync source and go.
+    """
+    from actual.queries import get_accounts, get_transactions
+
+    dropped = 0
+    deleted: list[dict] = []
+
+    with _open(config) as actual:
+        session = actual.session
+        known = {str(account.id): account for account in get_accounts(session)}
+
+        for mapping in account_maps:
+            if not mapping.until:
+                continue
+            account = known.get(str(mapping.account_id))
+            if account is None:
+                raise ActualError(f"Actual account {mapping.account_id} not found")
+            cutoff = int(mapping.until.replace("-", ""))
+
+            for transaction in get_transactions(session, account=account):
+                if transaction.tombstone or not transaction.financial_id:
+                    continue
+                if int(transaction.date) <= cutoff:
+                    continue
+                dropped += 1
+                log(
+                    f"{account.name}: {_as_date(transaction.date)} "
+                    f"{transaction.amount / 100:>8.2f} drop {str(transaction.id)[:8]} "
+                    f"({_payee_name(transaction) or '?'})"
+                )
+                deleted.append(
+                    {
+                        "id": str(transaction.id),
+                        "account": account.name,
+                        "date": _as_date(transaction.date),
+                        "amount": int(transaction.amount),
+                        "payee": _payee_name(transaction),
+                    }
+                )
+                if apply:
+                    transaction.tombstone = 1
+                    session.add(transaction)
+
+        if apply and dropped:
+            actual.commit()
+            _append_journal(
+                config,
+                {
+                    "kind": "trim",
+                    "ts": datetime.datetime.now().isoformat(timespec="seconds"),
+                    "deleted": deleted,
+                },
+            )
+            log(f"deleted {dropped} imported row(s); undo with: actual-fints undo")
+        elif not apply:
+            log(f"{dropped} imported row(s) after the cutoff, nothing deleted (use --apply)")
+
+    return dropped
 
 
 def deduplicate(config, account_ids=None, apply=False, pick=False, log=print) -> int:
@@ -205,11 +270,12 @@ def deduplicate(config, account_ids=None, apply=False, pick=False, log=print) ->
             _append_journal(
                 config,
                 {
+                    "kind": "dedupe",
                     "ts": datetime.datetime.now().isoformat(timespec="seconds"),
                     "deleted": deleted,
                 },
             )
-            log(f"deleted {dropped} duplicate(s), undo with: actual-fints dedupe --undo")
+            log(f"deleted {dropped} duplicate(s), undo with: actual-fints undo")
         elif not apply and not pick:
             log(f"{dropped} duplicate(s) found, nothing deleted (use --apply or --pick)")
 
