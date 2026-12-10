@@ -1,7 +1,14 @@
 import unittest
 from types import SimpleNamespace
 
-from actual_fints.store import _as_date, _is_imported, _keeper, _same_payee, _tokens
+from actual_fints.store import (
+    _as_date,
+    _is_imported,
+    _keeper,
+    _same_booking,
+    _same_payee,
+    _tokens,
+)
 
 
 def entry(payee, financial_id=None, notes=""):
@@ -32,6 +39,17 @@ class DedupeTest(unittest.TestCase):
 
         plain = entry("REWE Markt")
         self.assertIs(_keeper([imported, plain]), plain)
+
+    def test_same_booking_needs_the_notes_too(self):
+        penguins = entry("REWE Markt")
+        penguins.notes = "Kartenzahlung | Einkauf 4711"
+        coffee = entry("REWE Markt")
+        coffee.notes = "Kartenzahlung | Einkauf 0815"
+        self.assertFalse(_same_booking(penguins, coffee))
+
+        twin = entry("REWE Markt")
+        twin.notes = "Kartenzahlung | Einkauf 4711"
+        self.assertTrue(_same_booking(penguins, twin))
 
     def test_keeper_falls_back_to_the_row_with_notes(self):
         bare = entry("REWE", notes="")

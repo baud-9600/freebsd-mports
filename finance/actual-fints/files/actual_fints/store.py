@@ -43,11 +43,29 @@ def _tokens(text: str) -> set[str]:
 
 def _same_payee(left, right) -> bool:
     """Fuzzy enough for bank payee naming, strict enough to leave real twins."""
-    tokens_left, tokens_right = _tokens(_payee_name(left)), _tokens(_payee_name(right))
-    if not tokens_left or not tokens_right:
+    return _overlap(_tokens(_payee_name(left)), _tokens(_payee_name(right)))
+
+
+def _overlap(left: set[str], right: set[str]) -> bool:
+    if not left or not right:
         return False
-    shared = tokens_left & tokens_right
-    return len(shared) >= max(1, min(len(tokens_left), len(tokens_right)) // 2)
+    return len(left & right) >= max(1, min(len(left), len(right)) // 2)
+
+
+def _jaccard(left: set[str], right: set[str], minimum: float = 0.6) -> bool:
+    if not left or not right:
+        return False
+    return len(left & right) / len(left | right) >= minimum
+
+
+def _same_notes(left, right) -> bool:
+    """The purpose text is what tells two equal amounts apart."""
+    return _jaccard(_tokens(getattr(left, "notes", "")), _tokens(getattr(right, "notes", "")))
+
+
+def _same_booking(left, right) -> bool:
+    """Same money on the same day, and the same story in the notes."""
+    return _same_payee(left, right) and _same_notes(left, right)
 
 
 def _is_imported(transaction) -> bool:
@@ -225,7 +243,7 @@ def deduplicate(config, account_ids=None, apply=False, pick=False, log=print) ->
                 clusters: list[list] = []
                 for entry in entries:
                     for cluster in clusters:
-                        if any(_same_payee(entry, member) for member in cluster):
+                        if any(_same_booking(entry, member) for member in cluster):
                             cluster.append(entry)
                             break
                     else:
@@ -291,10 +309,28 @@ def deduplicate(config, account_ids=None, apply=False, pick=False, log=print) ->
     return dropped
 
 
+def _incoming_matches(existing, incoming: dict) -> bool:
+    """Is this incoming booking already in the ledger?
+
+    Same day and amount is only the candidate filter; the purpose text in the
+    notes is what actually distinguishes two bookings of equal value.
+    """
+    payee_ok = _overlap(_tokens(_payee_name(existing)), _tokens(incoming.get("payee") or ""))
+    if not payee_ok:
+        return False
+    existing_notes = _tokens(getattr(existing, "notes", "") or "")
+    incoming_notes = _tokens(incoming.get("notes") or "")
+    if not existing_notes or not incoming_notes:
+        # One side has no purpose text, so day, amount and payee are all we
+        # have; assume the booking is known rather than duplicating it.
+        return True
+    return _jaccard(existing_notes, incoming_notes)
+
+
 def import_transactions(config, plan, dry_run=False, log=print):
     """plan: list of (actual_account_id, [transaction dict, ...]).
 
-    Returns (account_id, fetched, added) per account.
+    Returns (account_id, fetched, added, skipped) per account.
     """
     from actual.queries import create_transaction, get_accounts, get_transactions
 
@@ -310,16 +346,26 @@ def import_transactions(config, plan, dry_run=False, log=print):
 
             # Actual stores the bank's id in `financial_id`; actualpy maps the
             # API's `imported_id` argument onto that column.
-            existing = {
-                transaction.financial_id
-                for transaction in get_transactions(session, account=account)
-                if transaction.financial_id
-            }
-
-            added = 0
-            for transaction in transactions:
-                if transaction["imported_id"] in existing:
+            existing_ids: set[str] = set()
+            existing_by_day: dict[tuple[int, int], list] = {}
+            for row in get_transactions(session, account=account):
+                if row.tombstone:
                     continue
+                if row.financial_id:
+                    existing_ids.add(str(row.financial_id))
+                existing_by_day.setdefault((int(row.date), int(row.amount)), []).append(row)
+
+            added = skipped = 0
+            for transaction in transactions:
+                if transaction["imported_id"] in existing_ids:
+                    skipped += 1
+                    continue
+
+                key = (int(transaction["date"].strftime("%Y%m%d")), int(transaction["amount"]))
+                if any(_incoming_matches(row, transaction) for row in existing_by_day.get(key, [])):
+                    skipped += 1
+                    continue
+
                 added += 1
                 if dry_run:
                     continue
@@ -334,9 +380,9 @@ def import_transactions(config, plan, dry_run=False, log=print):
                     cleared=transaction["cleared"],
                     imported_payee=transaction["imported_payee"],
                 )
-            summary.append((account_id, len(transactions), added))
+            summary.append((account_id, len(transactions), added, skipped))
 
-        if not dry_run and any(added for _, _, added in summary):
+        if not dry_run and any(entry[2] for entry in summary):
             actual.commit()
         log("budget synced" if not dry_run else "dry run, nothing written")
 

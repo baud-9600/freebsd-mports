@@ -164,8 +164,8 @@ def command_sync(config, options) -> int:
             plan.append((mapping.account_id, transactions))
 
     summary = store.import_transactions(config.actual, plan, dry_run=options.dry_run, log=log)
-    for account_id, fetched, added in summary:
-        log(f"{account_id}: {fetched} entries, {added} new")
+    for account_id, fetched, added, skipped in summary:
+        log(f"{account_id}: {fetched} entries, {added} new, {skipped} already known")
 
     if options.dry_run:
         log("dry run, no monthly marker set")
