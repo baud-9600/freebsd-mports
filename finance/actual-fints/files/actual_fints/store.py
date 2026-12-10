@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import decimal
+import re
 
 
 class ActualError(Exception):
@@ -25,6 +26,97 @@ def list_accounts(config) -> list[tuple[str, str]]:
 
     with _open(config) as actual:
         return [(str(account.id), account.name) for account in get_accounts(actual.session)]
+
+
+def _payee_name(transaction) -> str:
+    payee = getattr(transaction, "payee", None)
+    return getattr(payee, "name", "") or ""
+
+
+def _tokens(text: str) -> set[str]:
+    cleaned = re.sub(r"[^a-z0-9 ]", " ", (text or "").lower())
+    return {word for word in cleaned.split() if len(word) >= 3}
+
+
+def _same_payee(left, right) -> bool:
+    """Fuzzy enough for bank payee naming, strict enough to leave real twins."""
+    tokens_left, tokens_right = _tokens(_payee_name(left)), _tokens(_payee_name(right))
+    if not tokens_left or not tokens_right:
+        return False
+    shared = tokens_left & tokens_right
+    return len(shared) >= max(1, min(len(tokens_left), len(tokens_right)) // 2)
+
+
+def _keeper(cluster):
+    """Prefers the row that carries a bank id: that is the one we imported."""
+    with_id = [entry for entry in cluster if getattr(entry, "financial_id", None)]
+    if len(with_id) == 1:
+        return with_id[0]
+    return max(cluster, key=lambda entry: len(entry.notes or ""))
+
+
+def _as_date(value) -> str:
+    text = f"{int(value):08d}"
+    return f"{text[:4]}-{text[4:6]}-{text[6:]}"
+
+
+def deduplicate(config, account_ids=None, apply=False, log=print) -> int:
+    """Finds transactions that look like the same booking twice.
+
+    Same account, same day, same amount, and a payee that shares enough words.
+    Only marks rows as deleted, the rest of the budget is untouched.
+    """
+    from actual.queries import get_accounts, get_transactions
+
+    dropped = 0
+    with _open(config) as actual:
+        session = actual.session
+        for account in get_accounts(session):
+            if account_ids and str(account.id) not in account_ids:
+                continue
+
+            groups: dict[tuple, list] = {}
+            for transaction in get_transactions(session, account=account):
+                if transaction.tombstone:
+                    continue
+                groups.setdefault((transaction.date, transaction.amount), []).append(transaction)
+
+            for (date, amount), entries in sorted(groups.items()):
+                if len(entries) < 2:
+                    continue
+                clusters: list[list] = []
+                for entry in entries:
+                    for cluster in clusters:
+                        if any(_same_payee(entry, member) for member in cluster):
+                            cluster.append(entry)
+                            break
+                    else:
+                        clusters.append([entry])
+
+                for cluster in clusters:
+                    if len(cluster) < 2:
+                        continue
+                    keeper = _keeper(cluster)
+                    for entry in cluster:
+                        if entry is keeper:
+                            continue
+                        dropped += 1
+                        log(
+                            f"{account.name}: {_as_date(date)} {amount / 100:>8.2f} "
+                            f"drop {entry.id[:8]} ({_payee_name(entry) or '?'}) "
+                            f"keep {keeper.id[:8]} ({_payee_name(keeper) or '?'})"
+                        )
+                        if apply:
+                            entry.tombstone = 1
+                            session.add(entry)
+
+        if apply and dropped:
+            actual.commit()
+            log(f"deleted {dropped} duplicate(s)")
+        elif not apply:
+            log(f"{dropped} duplicate(s) found, nothing deleted (use --apply)")
+
+    return dropped
 
 
 def import_transactions(config, plan, dry_run=False, log=print):

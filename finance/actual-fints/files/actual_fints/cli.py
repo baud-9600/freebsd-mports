@@ -92,6 +92,12 @@ def command_actual_accounts(config, options) -> int:
     return EXIT_OK
 
 
+def command_dedupe(config, options) -> int:
+    account_ids = {mapping.account_id for mapping in config.accounts}
+    store.deduplicate(config.actual, account_ids, apply=options.apply, log=log)
+    return EXIT_OK
+
+
 def command_sync(config, options) -> int:
     month = datetime.date.today().strftime("%Y-%m")
     state_path = _state_path(config)
@@ -149,6 +155,7 @@ def build_parser() -> argparse.ArgumentParser:
         ("accounts", "list the accounts the bank delivers over FinTS"),
         ("tan", "list the TAN methods the bank offers"),
         ("actual-accounts", "list the accounts of the Actual budget"),
+        ("dedupe", "drop transactions that were imported twice"),
     ):
         sub = subparsers.add_parser(name, help=help_text)
         sub.add_argument("--config", default=argparse.SUPPRESS)
@@ -156,6 +163,8 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--dry-run", action="store_true")
             sub.add_argument("--force", action="store_true")
             sub.add_argument("--since")
+        if name == "dedupe":
+            sub.add_argument("--apply", action="store_true")
 
     return parser
 
@@ -165,8 +174,8 @@ def main(argv=None) -> int:
     try:
         config = load_config(
             options.config,
-            require_actual=options.command in ("sync", "actual-accounts"),
-            require_accounts=options.command == "sync",
+            require_actual=options.command in ("sync", "actual-accounts", "dedupe"),
+            require_accounts=options.command in ("sync", "dedupe"),
         )
     except ConfigError as error:
         print(f"config: {error}", file=sys.stderr)
@@ -177,6 +186,7 @@ def main(argv=None) -> int:
         "accounts": command_accounts,
         "tan": command_tan,
         "actual-accounts": command_actual_accounts,
+        "dedupe": command_dedupe,
     }
     try:
         return handlers[options.command](config, options)
