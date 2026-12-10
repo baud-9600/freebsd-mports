@@ -118,18 +118,25 @@ class Bank:
             product_version=self.config.product_version,
             tan_medium=self.config.tan_media,
         )
-        try:
-            self.client.__enter__()
-        except Exception as error:
-            raise BankError(f"dialog failed: {error}{self.answers.summary()}") from error
+        # The dialog is opened in prepare(), after the TAN method is chosen:
+        # py-fints refuses set_tan_mechanism while a dialog is standing.
+        self._entered = False
         return self
 
     def __exit__(self, *exc_info):
         try:
-            return self.client.__exit__(*exc_info)
+            if self._entered:
+                return self.client.__exit__(*exc_info)
         finally:
             self._logger.removeHandler(self.answers)
             self._logger.setLevel(self._old_level)
+
+    def _open_dialog(self) -> None:
+        try:
+            self.client.__enter__()
+            self._entered = True
+        except Exception as error:
+            raise BankError(f"dialog failed: {error}{self.answers.summary()}") from error
 
     # --- TAN -------------------------------------------------------------
 
@@ -137,6 +144,13 @@ class Bank:
         return self.client.get_tan_mechanisms()
 
     def prepare(self) -> str:
+        try:
+            # Bootstrap: fetches the bank parameters and, with them, the
+            # available TAN mechanisms. Must run before the dialog opens.
+            self.client.fetch_tan_mechanisms()
+        except Exception as error:
+            raise BankError(f"TAN method lookup failed: {error}{self.answers.summary()}") from error
+
         methods = self.tan_methods()
         if not methods:
             raise BankError("the bank reported no TAN method")
@@ -161,6 +175,7 @@ class Bank:
             chosen = decoupled[0]
 
         self.client.set_tan_mechanism(chosen)
+        self._open_dialog()
         return chosen
 
     @staticmethod
