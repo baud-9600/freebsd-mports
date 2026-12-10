@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 import tempfile
 import time
+from pathlib import Path
 
 from fints.client import FinTS3PinTanClient, NeedTANResponse
 from fints.models import SEPAAccount
@@ -114,6 +116,13 @@ class Bank:
         # The bank's reply codes only appear at debug level.
         self._logger.setLevel(logging.DEBUG)
         self._logger.addHandler(self.answers)
+
+        # A persisted system id lets the bank tie the dialog to the client it
+        # already authenticated, which is what its 90 day SCA window hangs on.
+        state = Path(self.work_dir) / "client.state"
+        from_data = state.read_bytes() if state.is_file() else None
+        self._state_path = state
+
         self.client = FinTS3PinTanClient(
             self.config.bank_id,
             self.config.user_id,
@@ -122,6 +131,7 @@ class Bank:
             product_id=self.config.product_id,
             product_version=self.config.product_version,
             tan_medium=self.config.tan_media,
+            from_data=from_data,
         )
         # The dialog is opened in prepare(), after the TAN method is chosen:
         # py-fints refuses set_tan_mechanism while a dialog is standing.
@@ -133,6 +143,20 @@ class Bank:
             if self._entered:
                 return self.client.__exit__(*exc_info)
         finally:
+            try:
+                blob = self.client.deconstruct()
+                if blob:
+                    state = self._state_path
+                    state.write_bytes(blob)
+                    state.chmod(0o640)
+                    # Root writes must not lock out the periodic run, which
+                    # runs as the owner of the data directory.
+                    if os.geteuid() == 0:
+                        owner = state.parent.stat()
+                        os.chown(state, owner.st_uid, owner.st_gid)
+            except Exception:
+                # A state file that cannot be written is annoying, not fatal.
+                pass
             self._logger.removeHandler(self.answers)
             self._logger.setLevel(self._old_level)
 
