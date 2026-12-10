@@ -9,7 +9,7 @@ import sys
 from . import __version__, store
 from .bank import Bank, BankError, TanTimeout, is_decoupled
 from .config import ConfigError, load_config
-from .convert import to_actual
+from .convert import describe_skipped, to_actual
 from .match import describe_accounts, find_account
 
 EXIT_OK = 0
@@ -120,6 +120,8 @@ def command_sync(config, options) -> int:
             )
             if skipped:
                 log(f"{label}: skipped {len(skipped)} entry/entries without usable data")
+                for entry in skipped[:3]:
+                    log(f"{label}: skipped {describe_skipped(entry)}")
             plan.append((mapping.account_id, transactions))
 
     summary = store.import_transactions(config.actual, plan, dry_run=options.dry_run, log=log)

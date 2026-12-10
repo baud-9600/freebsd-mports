@@ -1,6 +1,6 @@
 PORTNAME=	actual-fints
 DISTVERSION=	0.2.0
-PORTREVISION=	8
+PORTREVISION=	9
 CATEGORIES=	finance
 MAINTAINER=	mk@asdfghasdfgh.de
 COMMENT=	Import FinTS (HBCI) transactions into Actual Budget

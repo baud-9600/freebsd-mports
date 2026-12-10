@@ -100,6 +100,16 @@ def _reference(transaction, date, cents, payee) -> str:
     return digest[:16]
 
 
+def describe_skipped(transaction) -> str:
+    """Shows why an entry was dropped; only the fields that decide it."""
+    data = _data(transaction)
+    parts = []
+    for key in ("date", "entry_date", "amount", "credit_debit_indicator", "status"):
+        if key in data:
+            parts.append(f"{key}={data.get(key)!r}")
+    return ", ".join(parts) or f"keys={sorted(data)}"
+
+
 def to_actual(transactions) -> tuple[list[dict], list]:
     """Converts py-fints transactions into the shape actualpy/create_transaction wants."""
     converted: list[dict] = []
