@@ -18,8 +18,10 @@ PURPOSE_KEYS = ("purpose", "remittance_information", "additional_purpose")
 
 def _data(transaction):
     """py-fints wraps both MT940 and CAMT entries in a namedtuple with .data."""
+    from collections.abc import Mapping
+
     data = getattr(transaction, "data", transaction)
-    return data if isinstance(data, dict) else {}
+    return data if isinstance(data, Mapping) else {}
 
 
 def _text(value) -> str:
@@ -103,11 +105,14 @@ def _reference(transaction, date, cents, payee) -> str:
 def describe_skipped(transaction) -> str:
     """Shows why an entry was dropped; only the fields that decide it."""
     data = _data(transaction)
-    parts = []
+    parts = [f"type={type(transaction).__name__}"]
     for key in ("date", "entry_date", "amount", "credit_debit_indicator", "status"):
         if key in data:
             parts.append(f"{key}={data.get(key)!r}")
-    return ", ".join(parts) or f"keys={sorted(data)}"
+    if len(parts) == 1:
+        parts.append(f"repr={str(transaction)[:160]}")
+        parts.append(f"keys={sorted(data)}")
+    return ", ".join(parts)
 
 
 def to_actual(transactions) -> tuple[list[dict], list]:
