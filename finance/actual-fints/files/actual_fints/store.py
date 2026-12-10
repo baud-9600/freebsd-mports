@@ -171,6 +171,107 @@ def ledger_sum(config, account_id, start=None, end=None) -> int:
     return total
 
 
+def deduplicate(config, account_ids=None, apply=False, pick=False, log=print) -> int:
+    """Finds transactions that look like the same booking twice.
+
+    Same account, same day, same amount, and a payee that shares enough words.
+    Only marks rows as deleted, the rest of the budget is untouched.
+    """
+    from actual.queries import get_accounts, get_transactions
+
+    dropped = 0
+    auto = apply and not pick
+    stop = False
+    deleted: list[dict] = []
+
+    with _open(config) as actual:
+        session = actual.session
+        for account in get_accounts(session):
+            if stop:
+                break
+            if account_ids and str(account.id) not in account_ids:
+                continue
+
+            groups: dict[tuple, list] = {}
+            for transaction in get_transactions(session, account=account):
+                if transaction.tombstone:
+                    continue
+                groups.setdefault((transaction.date, transaction.amount), []).append(transaction)
+
+            for (date, amount), entries in sorted(groups.items()):
+                if stop:
+                    break
+                if len(entries) < 2:
+                    continue
+                clusters: list[list] = []
+                for entry in entries:
+                    for cluster in clusters:
+                        if any(_same_booking(entry, member) for member in cluster):
+                            cluster.append(entry)
+                            break
+                    else:
+                        clusters.append([entry])
+
+                for cluster in clusters:
+                    if len(cluster) < 2:
+                        continue
+                    keeper = _keeper(cluster)
+                    for entry in cluster:
+                        if entry is keeper:
+                            continue
+                        line = (
+                            f"{account.name}: {_as_date(date)} {amount / 100:>8.2f} "
+                            f"drop {entry.id[:8]} ({_payee_name(entry) or '?'}) "
+                            f"keep {keeper.id[:8]} ({_payee_name(keeper) or '?'})"
+                        )
+
+                        if pick and not auto:
+                            try:
+                                answer = input(f"{line} [y/N/a/q] ").strip().lower()
+                            except EOFError:
+                                answer = "q"
+                            if answer == "q":
+                                stop = True
+                                break
+                            if answer == "a":
+                                auto = True
+                            elif answer != "y":
+                                log(f"{line} -> kept")
+                                continue
+                        else:
+                            log(line)
+
+                        dropped += 1
+                        deleted.append(
+                            {
+                                "id": str(entry.id),
+                                "account": account.name,
+                                "date": _as_date(date),
+                                "amount": amount,
+                                "payee": _payee_name(entry),
+                                "kept": str(keeper.id),
+                            }
+                        )
+                        entry.tombstone = 1
+                        session.add(entry)
+
+        if dropped and (auto or pick):
+            actual.commit()
+            _append_journal(
+                config,
+                {
+                    "kind": "dedupe",
+                    "ts": datetime.datetime.now().isoformat(timespec="seconds"),
+                    "deleted": deleted,
+                },
+            )
+            log(f"deleted {dropped} duplicate(s), undo with: actual-fints undo")
+        elif not apply and not pick:
+            log(f"{dropped} duplicate(s) found, nothing deleted (use --apply or --pick)")
+
+    return dropped
+
+
 def _incoming_matches(existing, incoming: dict) -> bool:
     """Is this incoming booking already in the ledger?
 
