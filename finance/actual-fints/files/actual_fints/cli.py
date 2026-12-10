@@ -7,7 +7,7 @@ import os
 import sys
 
 from . import __version__, store
-from .bank import Bank, BankError, TanTimeout
+from .bank import Bank, BankError, TanTimeout, is_decoupled
 from .config import ConfigError, load_config
 from .convert import to_actual
 from .match import describe_accounts, find_account
@@ -78,7 +78,7 @@ def command_tan(config, options) -> int:
     with Bank(config.bank, log) as bank:
         chosen = bank.prepare()
         for key, params in bank.tan_methods().items():
-            decoupled = "decoupled" if getattr(params, "decoupled_max_status_requests", 0) else "tan"
+            decoupled = "decoupled" if is_decoupled(params) else "tan"
             name = getattr(params, "name", "?")
             print(
                 "\t".join([str(key), name, decoupled, "selected" if key == chosen else ""])

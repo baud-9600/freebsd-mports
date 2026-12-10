@@ -86,7 +86,7 @@ def is_card(code) -> bool:
         return False
 
 
-def _is_decoupled(params) -> bool:
+def is_decoupled(params) -> bool:
     # The field name differs between HITANS versions; the poll number is the
     # only one that marks a decoupled procedure in all of them.
     value = getattr(params, "decoupled_max_poll_number", None)
@@ -94,6 +94,9 @@ def _is_decoupled(params) -> bool:
         return value is not None and int(value) > 0
     except (TypeError, ValueError):
         return False
+
+
+_is_decoupled = is_decoupled
 
 
 class Bank:
