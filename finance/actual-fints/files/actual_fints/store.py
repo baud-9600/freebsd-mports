@@ -44,12 +44,12 @@ def import_transactions(config, plan, dry_run=False, log=print):
             if account is None:
                 raise ActualError(f"Actual account {account_id} not found")
 
-            # importTransactions deduplicates by imported_id; actualpy writes
-            # rows, so the check has to happen here.
+            # Actual stores the bank's id in `financial_id`; actualpy maps the
+            # API's `imported_id` argument onto that column.
             existing = {
-                transaction.imported_id
+                transaction.financial_id
                 for transaction in get_transactions(session, account=account)
-                if transaction.imported_id
+                if transaction.financial_id
             }
 
             added = 0
