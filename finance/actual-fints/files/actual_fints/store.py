@@ -151,13 +151,15 @@ def undo_last(config, log=print) -> int:
     return restored
 
 
-def ledger_sum(config, account_id, start=None, end=None) -> int:
-    """Sum of the ledger rows of one account inside a window, in cents."""
+def ledger_window(config, account_id, start=None, end=None) -> dict:
+    """Sum, count and date range of one account's rows inside a window."""
     from actual.queries import get_accounts, get_transactions
 
     low = int(start.strftime("%Y%m%d")) if start else 0
     high = int(end.strftime("%Y%m%d")) if end else 99999999
     total = 0
+    count = 0
+    dates: list[int] = []
     with _open(config) as actual:
         session = actual.session
         for account in get_accounts(session):
@@ -168,7 +170,14 @@ def ledger_sum(config, account_id, start=None, end=None) -> int:
                     continue
                 if low <= int(transaction.date) <= high:
                     total += int(transaction.amount)
-    return total
+                    count += 1
+                    dates.append(int(transaction.date))
+    return {
+        "sum": total,
+        "count": count,
+        "first": min(dates) if dates else None,
+        "last": max(dates) if dates else None,
+    }
 
 
 def deduplicate(config, account_ids=None, apply=False, pick=False, log=print) -> int:

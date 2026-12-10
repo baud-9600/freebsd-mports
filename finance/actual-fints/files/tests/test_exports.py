@@ -14,7 +14,7 @@ class StoreExportsTest(unittest.TestCase):
             "account_balances",
             "deduplicate",
             "import_transactions",
-            "ledger_sum",
+            "ledger_window",
             "list_accounts",
             "undo_last",
         ):

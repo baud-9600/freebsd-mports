@@ -188,11 +188,20 @@ def command_sync(config, options) -> int:
             raw = bank.transactions(entry, start, end)
             transactions, skipped = to_actual(raw)
             bank_sum = sum(t["amount"] for t in transactions)
-            ledger_sum = store.ledger_sum(config.actual, mapping.account_id, start, end)
+            bank_dates = sorted(t["date"] for t in transactions)
+            ours = store.ledger_window(config.actual, mapping.account_id, start, end)
+
+            def span(first, last):
+                if first is None:
+                    return "-"
+                return f"{first.isoformat() if hasattr(first, 'isoformat') else first}..{last.isoformat() if hasattr(last, 'isoformat') else last}"
+
             log(
-                f"{label}: bank sum {bank_sum / 100:>9.2f}, "
-                f"ledger sum {ledger_sum / 100:>9.2f}, "
-                f"delta {(ledger_sum - bank_sum) / 100:+.2f}"
+                f"{label}: bank {bank_sum / 100:>9.2f} over {len(transactions):4d} rows "
+                f"({span(bank_dates[0], bank_dates[-1]) if bank_dates else '-'}), "
+                f"ledger {ours['sum'] / 100:>9.2f} over {ours['count']:4d} rows "
+                f"({span(ours['first'], ours['last'])}), "
+                f"delta {(ours['sum'] - bank_sum) / 100:+.2f}"
             )
             if skipped:
                 log(f"{label}: skipped {len(skipped)} entry/entries without usable data")
