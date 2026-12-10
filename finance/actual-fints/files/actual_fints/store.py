@@ -221,8 +221,10 @@ def deduplicate(config, account_ids=None, apply=False, pick=False, log=print) ->
                             continue
                         line = (
                             f"{account.name}: {_as_date(date)} {amount / 100:>8.2f} "
-                            f"drop {entry.id[:8]} ({_payee_name(entry) or '?'}) "
-                            f"keep {keeper.id[:8]} ({_payee_name(keeper) or '?'})"
+                            f"drop {entry.id[:8]} ({_payee_name(entry) or '?'} | "
+                            f"{(entry.notes or '')[:36]}) "
+                            f"keep {keeper.id[:8]} ({_payee_name(keeper) or '?'} | "
+                            f"{(keeper.notes or '')[:36]})"
                         )
 
                         if pick and not auto:
