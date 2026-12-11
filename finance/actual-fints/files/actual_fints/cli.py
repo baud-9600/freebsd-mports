@@ -203,10 +203,11 @@ def command_sync(config, options) -> int:
     state = load_state(state_path)
     selected = select_accounts(config, options.account)
 
+    # The monthly marker exists for the periodic hook, not for a person at a
+    # terminal: a manual run always does what it was asked to do.
     if (
-        not options.account
+        options.scheduled
         and not options.force
-        and not options.dry_run
         and state.get("last_success_month") == month
     ):
         log(f"already imported for {month}, nothing to do")
@@ -271,6 +272,12 @@ def command_sync(config, options) -> int:
         log("dry run, no monthly marker set")
         return EXIT_OK
 
+    # A run limited to one account or a short window does not cover the month,
+    # so it must not silence the periodic hook.
+    if options.since or options.until or options.account:
+        log("restricted run, monthly marker left alone")
+        return EXIT_OK
+
     state["last_success_month"] = month
     save_state(state_path, state)
     log("done")
@@ -300,6 +307,11 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--since")
             sub.add_argument("--until")
             sub.add_argument("--explain", action="store_true")
+            sub.add_argument(
+                "--scheduled",
+                action="store_true",
+                help="honour the once-per-month marker (used by the periodic hook)",
+            )
             sub.add_argument(
                 "--account",
                 action="append",
