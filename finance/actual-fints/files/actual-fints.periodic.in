@@ -23,4 +23,4 @@ fi
 install -d -m 750 "$state_dir"
 chown "$user:$user" "$state_dir"
 
-su -m "$user" -c "HOME=$state_dir %%PREFIX%%/bin/actual-fints sync --scheduled --config $config"
+su -m "$user" -c "HOME=$state_dir %%PREFIX%%/bin/actual-fints sync --config $config"

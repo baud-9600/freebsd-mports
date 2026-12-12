@@ -46,9 +46,19 @@ def save_state(path: str, state: dict) -> None:
     os.chmod(path, 0o600)
 
 
-def since_for(config, mapping, options) -> datetime.date:
+def since_for(config, mapping, options, state) -> datetime.date:
+    """Start of the window: last run minus a small overlap.
+
+    Asking only for what was added keeps the request inside the bank's recent
+    data range, which is what spares the TAN.
+    """
     if options.since:
         return datetime.date.fromisoformat(options.since)
+
+    last = (state.get("last_sync") or {}).get(mapping.account_id)
+    if last:
+        return datetime.date.fromisoformat(last) - datetime.timedelta(days=config.overlap_days)
+
     if mapping.since:
         return datetime.date.fromisoformat(mapping.since)
     return datetime.date.today() - datetime.timedelta(days=config.lookback_days)
@@ -215,6 +225,7 @@ def command_sync(config, options) -> int:
 
     plan = []
     windows = {}
+    ends = {}
     with Bank(config.bank, log, work_dir=config.actual.data_dir) as bank:
         bank.prepare()
         accounts = bank.accounts()
@@ -226,7 +237,7 @@ def command_sync(config, options) -> int:
                     f"account {label} is not among the bank's accounts. Known: {describe_accounts(accounts)}"
                 )
 
-            start = since_for(config, mapping, options)
+            start = since_for(config, mapping, options, state)
             end = until_for(mapping, options)
             log(f"{label}: fetching {start.isoformat()} .. {end.isoformat()}")
             raw = bank.transactions(entry, start, end)
@@ -253,6 +264,7 @@ def command_sync(config, options) -> int:
                     log(f"{label}: skipped {describe_skipped(entry)}")
             plan.append((mapping.account_id, transactions))
             windows[str(mapping.account_id)] = (start, end)
+            ends[str(mapping.account_id)] = end
 
     summary = store.import_transactions(
         config.actual,
@@ -269,12 +281,20 @@ def command_sync(config, options) -> int:
         )
 
     if options.dry_run:
-        log("dry run, no monthly marker set")
+        log("dry run, nothing recorded")
         return EXIT_OK
 
+    # Remember where each account stands, so the next run only asks for what
+    # came after it.
+    last_sync = state.get("last_sync") or {}
+    for account_id, end in ends.items():
+        last_sync[account_id] = end.isoformat()
+    state["last_sync"] = last_sync
+
     # A run limited to one account or a short window does not cover the month,
-    # so it must not silence the periodic hook.
+    # so it must not silence the monthly hook.
     if options.since or options.until or options.account:
+        save_state(state_path, state)
         log("restricted run, monthly marker left alone")
         return EXIT_OK
 

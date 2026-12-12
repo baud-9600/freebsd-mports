@@ -12,6 +12,7 @@ class ConfigError(Exception):
 
 DEFAULT_DATA_DIR = "/var/db/actual-fints"
 DEFAULT_LOOKBACK_DAYS = 45
+DEFAULT_OVERLAP_DAYS = 7
 DEFAULT_TAN_TIMEOUT = 300
 DEFAULT_PRODUCT_VERSION = "v1.0"
 
@@ -54,6 +55,7 @@ class Config:
     actual: ActualConfig
     accounts: list[AccountMap] = field(default_factory=list)
     lookback_days: int = DEFAULT_LOOKBACK_DAYS
+    overlap_days: int = DEFAULT_OVERLAP_DAYS
     archive_dir: str | None = None
 
 
@@ -152,6 +154,7 @@ def parse_config(
         ),
         accounts=accounts,
         lookback_days=int(raw.get("lookbackDays") or DEFAULT_LOOKBACK_DAYS),
+        overlap_days=int(raw.get("overlapDays") or DEFAULT_OVERLAP_DAYS),
     )
 
 

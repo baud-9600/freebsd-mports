@@ -19,13 +19,14 @@
     {
       "iban": "DE00000000000000000000",
       "accountId": "Actual-Konto-UUID",
-      "since": "2026-01-01"
+      "since": null
     },
     {
       "accountNumber": "0001234567",
       "accountId": "Actual-Konto-UUID-des-Kartenkontos",
-      "since": "2026-01-01"
+      "since": null
     }
   ],
-  "lookbackDays": 45
+  "lookbackDays": 45,
+  "overlapDays": 7
 }
