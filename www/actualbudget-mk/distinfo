@@ -1,5 +1,5 @@
 TIMESTAMP = 1796600000
-SHA256 (sync-server-26.12.0-mk.tgz) = 8454a55f0bd54765c21f6ec3c5f8174c9cfe71dbf601515ac6f1b5572c14b454
-SIZE (sync-server-26.12.0-mk.tgz) = 13344768
+SHA256 (sync-server-26.12.0-mk.tgz) = a4a481e765d528a081453abf92d097d932b102ef4c40378c5586696db3973b0c
+SIZE (sync-server-26.12.0-mk.tgz) = 13647507
 SHA256 (npm-cache-26.12.0.tgz) = 7f296e09a387013fdde53e13362300a3801abd25be14d79e669b17b091dc9615
 SIZE (npm-cache-26.12.0.tgz) = 53463040
