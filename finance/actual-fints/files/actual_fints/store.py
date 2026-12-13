@@ -315,7 +315,9 @@ def _incoming_matches(existing, incoming: dict) -> bool:
     return _overlap(_tokens(_payee_name(existing)), _tokens(incoming.get("payee") or ""))
 
 
-def import_transactions(config, plan, dry_run=False, explain=False, windows=None, log=print):
+def import_transactions(
+    config, plan, dry_run=False, explain=False, strict=False, windows=None, log=print
+):
     """plan: list of (actual_account_id, [transaction dict, ...]).
 
     Returns (account_id, fetched, added, skipped) per account.
@@ -334,44 +336,59 @@ def import_transactions(config, plan, dry_run=False, explain=False, windows=None
 
             # Actual stores the bank's id in `financial_id`; actualpy maps the
             # API's `imported_id` argument onto that column.
-            existing_ids: set[str] = set()
+            reference_rows: dict[str, object] = {}
             existing_by_day: dict[tuple[int, int], list] = {}
             for row in get_transactions(session, account=account):
                 if row.tombstone:
                     continue
                 if row.financial_id:
-                    existing_ids.add(str(row.financial_id))
+                    # A reference identifies a booking regardless of the date
+                    # the bank books it under.
+                    reference_rows[str(row.financial_id)] = row
                 existing_by_day.setdefault((int(row.date), int(row.amount)), []).append(row)
 
-            added = skipped = by_reference = 0
+            added = skipped = by_reference = by_content = by_amount = 0
             matched_ids: set[str] = set()
             for transaction in transactions:
                 imported_id = transaction["imported_id"]
                 bare = imported_id.removeprefix("fints:")
+                key = (int(transaction["date"].strftime("%Y%m%d")), int(transaction["amount"]))
+                pool = [
+                    row for row in existing_by_day.get(key, []) if str(row.id) not in matched_ids
+                ]
 
-                # Exact match first: a row imported from CAMT elsewhere carries
-                # the bank's own reference in financial_id.
-                if imported_id in existing_ids or bare in existing_ids:
+                # 1. Exact: the bank's own reference is already in financial_id.
+                known_row = reference_rows.get(imported_id) or reference_rows.get(bare)
+                if known_row is not None:
                     skipped += 1
                     by_reference += 1
-                    for row in existing_by_day.get(
-                        (int(transaction["date"].strftime("%Y%m%d")), int(transaction["amount"])), []
-                    ):
-                        matched_ids.add(str(row.id))
+                    matched_ids.add(str(known_row.id))
                     continue
 
-                key = (int(transaction["date"].strftime("%Y%m%d")), int(transaction["amount"]))
-                hits = [
-                    row for row in existing_by_day.get(key, [])
-                    if _incoming_matches(row, transaction)
-                ]
-                if hits:
+                # 2. Content: same day and amount, and the story in the notes.
+                content_hit = [row for row in pool if _incoming_matches(row, transaction)]
+                if content_hit:
                     skipped += 1
-                    matched_ids.update(str(row.id) for row in hits)
+                    by_content += 1
+                    matched_ids.update(str(row.id) for row in content_hit)
                     continue
 
-                # Split parts carry the money but not the booking's amount, so
-                # try a combination on the same day before calling it new.
+                # 3. Quantity: a booking the user entered by hand has no
+                # reference and often no notes, but it still occupies a slot.
+                # --strict turns this off for people who would rather have a
+                # duplicate than a silently skipped booking.
+                if pool and not strict:
+                    skipped += 1
+                    by_amount += 1
+                    matched_ids.add(str(pool[0].id))
+                    if explain:
+                        log(
+                            f"{account.name}: known by amount {_as_date(key[0])} "
+                            f"{key[1] / 100:>8.2f} ({_payee_name(pool[0]) or '?'})"
+                        )
+                    continue
+
+                # 4. Split parts carry the money but not the booking's amount.
                 day_rows = [
                     row
                     for (day, _), rows in existing_by_day.items()
@@ -413,7 +430,7 @@ def import_transactions(config, plan, dry_run=False, explain=False, windows=None
                     cleared=transaction["cleared"],
                     imported_payee=transaction["imported_payee"],
                 )
-            summary.append((account_id, len(transactions), added, skipped, by_reference))
+            summary.append((account_id, len(transactions), added, skipped, by_reference, by_amount))
 
             if explain:
                 start, end = (windows or {}).get(str(account_id), (None, None))

@@ -271,13 +271,14 @@ def command_sync(config, options) -> int:
         plan,
         dry_run=options.dry_run,
         explain=options.explain,
+        strict=options.strict,
         windows=windows,
         log=log,
     )
-    for account_id, fetched, added, skipped, by_reference in summary:
+    for account_id, fetched, added, skipped, by_reference, by_amount in summary:
         log(
-            f"{account_id}: {fetched} entries, {added} new, "
-            f"{skipped} already known ({by_reference} by bank reference)"
+            f"{account_id}: {fetched} entries, {added} new, {skipped} already known "
+            f"({by_reference} by bank reference, {by_amount} by amount)"
         )
 
     if options.dry_run:
@@ -327,6 +328,11 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--since")
             sub.add_argument("--until")
             sub.add_argument("--explain", action="store_true")
+            sub.add_argument(
+                "--strict",
+                action="store_true",
+                help="do not treat a same-day, same-amount row as known",
+            )
             sub.add_argument(
                 "--scheduled",
                 action="store_true",
