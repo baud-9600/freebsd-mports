@@ -5,6 +5,7 @@ CATEGORIES=	www
 MASTER_SITES=	https://pkg.asdfghasdfgh.de/packages/
 DISTNAME=	sync-server-${DISTVERSION}-mk
 EXTRACT_SUFX=	.tgz
+DISTFILES=	${DISTNAME}${EXTRACT_SUFX} npm-cache-${DISTVERSION}.tgz
 
 MAINTAINER=	mk@asdfghasdfgh.de
 COMMENT=	Self-hosted personal finance sync server (FinTS fork)
@@ -39,7 +40,7 @@ SUB_LIST=	ACTUAL_HOME=${ACTUAL_HOME} \
 		ACTUAL_PORT=${ACTUAL_PORT}
 
 MAKE_ENV+=	HOME=${WRKDIR} \
-		npm_config_cache=${WRKDIR}/.npm \
+		npm_config_cache=${WRKDIR}/npmcache \
 		npm_config_nodedir=${PREFIX} \
 		npm_config_python=${PYTHON_CMD} \
 		npm_config_jobs=${MAKE_JOBS_NUMBER} \
@@ -50,12 +51,15 @@ MAKE_ENV+=	HOME=${WRKDIR} \
 # runtime tree that the lockfile pins; only its own packages are merged in.
 do-build:
 	${CP} ${FILESDIR}/package-lock.json ${WRKSRC}/
+	# The npm cache is a distfile so the build does not depend on the registry;
+	# it carries every tarball the lockfile and lib-fints need.
+	${TAR} -xzf ${DISTDIR}/npm-cache-${DISTVERSION}.tgz -C ${WRKDIR}
 	cd ${WRKSRC} && ${SETENV} ${MAKE_ENV} \
-		${LOCALBASE}/bin/npm ci --omit=dev --no-audit --no-fund \
+		${LOCALBASE}/bin/npm ci --offline --omit=dev --no-audit --no-fund \
 		--dangerously-allow-all-scripts
 	${MKDIR} ${WRKDIR}/fints
 	cd ${WRKDIR}/fints && ${SETENV} ${MAKE_ENV} \
-		${LOCALBASE}/bin/npm install --omit=dev --no-package-lock \
+		${LOCALBASE}/bin/npm install --offline --omit=dev --no-package-lock \
 		--no-audit --no-fund --ignore-scripts lib-fints@1.6.0
 	${CP} -R ${WRKDIR}/fints/node_modules/. ${WRKSRC}/node_modules/
 	${RM} -rf ${WRKSRC}/node_modules/@actual-app/web/build
