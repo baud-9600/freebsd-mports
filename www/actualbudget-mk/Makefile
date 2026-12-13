@@ -69,6 +69,9 @@ do-build:
 do-install:
 	${MKDIR} ${STAGEDIR}${ACTUAL_HOME}
 	cd ${WRKSRC} && ${COPYTREE_SHARE} . ${STAGEDIR}${ACTUAL_HOME}
+	# The distfile is assembled on a foreign host, so normalize the owner
+	# before pkg records it in the manifest.
+	${CHOWN} -R root:wheel ${STAGEDIR}${ACTUAL_HOME}
 	${MKDIR} ${STAGEDIR}${ACTUAL_DBDIR} ${STAGEDIR}${ACTUAL_LOGDIR}
 	${INSTALL_SCRIPT} ${WRKDIR}/actualbudget-cli ${STAGEDIR}${PREFIX}/bin/actualbudget
 
