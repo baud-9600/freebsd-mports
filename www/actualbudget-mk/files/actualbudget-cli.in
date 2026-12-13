@@ -1,0 +1,10 @@
+#!/bin/sh
+
+: ${NODE_ENV:=production}
+: ${ACTUAL_DATA_DIR:="%%ACTUAL_DBDIR%%"}
+: ${ACTUAL_PORT:=5006}
+: ${ACTUAL_HOSTNAME:=0.0.0.0}
+export NODE_ENV ACTUAL_DATA_DIR ACTUAL_PORT ACTUAL_HOSTNAME
+
+exec %%PREFIX%%/bin/node \
+	%%ACTUAL_HOME%%/build/bin/actual-server.js "$@"

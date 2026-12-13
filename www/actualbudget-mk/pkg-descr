@@ -1,0 +1,3 @@
+Actual Budget is a local-first personal finance app. This package is the
+self-hosted sync server with the FinTS (HBCI) provider from the mk branch,
+which reads German bank accounts over PIN/TAN instead of a PSD2 aggregator.
