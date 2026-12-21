@@ -1,0 +1,497 @@
+diff -ruN rel-orig/libtorrent-0.16.25/src/download/download_constructor.cc rel/libtorrent-0.16.25/src/download/download_constructor.cc
+--- src/download/download_constructor.cc	2026-10-05 09:00:53
++++ src/download/download_constructor.cc	2026-12-21 19:38:43
+@@ -16,6 +16,7 @@
+ #include "torrent/runtime/client_config.h"
+ #include "torrent/utils/string_manip.h"
+ #include "tracker/tracker_list.h"
++#include "download/webseed_controller.h"
+ 
+ namespace torrent {
+ 
+@@ -181,6 +182,9 @@
+   if (!m_download->info()->is_private())
+     m_download->main()->tracker_list()->insert_url(m_download->main()->tracker_list()->size_group(), "dht://");
+ 
++  if (b.has_key("url-list"))
++    add_webseed_url(b.get_key("url-list"));
++
+   // Deprecating DHT nodes key in torrent files as this is no longer needed.
+   // if (b.has_key_list("nodes")) {
+   //   for (const auto& node : b.get_key_list("nodes"))
+@@ -208,6 +212,22 @@
+     throw bencode_error("Tracker entry not a string");
+ 
+   m_download->main()->tracker_list()->insert_url(group, utils::trim_spaces_str(b.as_string()));
++}
++
++void
++DownloadConstructor::add_webseed_url(const Object& b) {
++  if (b.is_list()) {
++    for (const auto& entry : b.as_list())
++      add_webseed_url(entry);
++    return;
++  }
++
++  if (!b.is_string())
++    return;
++
++  std::string url = utils::trim_spaces_str(b.as_string());
++  if (!url.empty())
++    m_download->main()->webseed_controller()->add_url(url);
+ }
+ 
+ void
+diff -ruN rel-orig/libtorrent-0.16.25/src/download/download_constructor.h rel/libtorrent-0.16.25/src/download/download_constructor.h
+--- src/download/download_constructor.h	2026-10-05 09:00:53
++++ src/download/download_constructor.h	2026-12-21 19:38:23
+@@ -26,6 +26,7 @@
+ 
+   void                add_tracker_group(const Object& b);
+   void                add_tracker_single(const Object& b, int group);
++  void                add_webseed_url(const Object& b);
+ 
+   void                parse_single_file(const Object& b, uint32_t chunkSize);
+   void                parse_multi_files(const Object& b, uint32_t chunkSize);
+diff -ruN rel-orig/libtorrent-0.16.25/src/download/download_main.cc rel/libtorrent-0.16.25/src/download/download_main.cc
+--- src/download/download_main.cc	2026-10-05 09:00:53
++++ src/download/download_main.cc	2026-12-21 19:39:15
+@@ -33,7 +33,18 @@
+ #include "tracker/thread_tracker.h"
+ #include "tracker/tracker_controller.h"
+ #include "tracker/tracker_list.h"
++#include "download/webseed_controller.h"
++#include "data/chunk_part.h"
++#include "data/hash_chunk.h"
++#include "torrent/data/file.h"
++#include "torrent/path.h"
++#include "torrent/system/scheduler.h"
+ 
++#include <curl/curl.h>
++#include <algorithm>
++#include <cstring>
++#include <random>
++
+ #define LT_LOG_THIS(log_level, log_fmt, ...)                         \
+   lt_log_print_info(LOG_TORRENT_##log_level, m_ptr->info(), "download", log_fmt, __VA_ARGS__);
+ 
+@@ -42,6 +53,7 @@
+ DownloadMain::DownloadMain()
+   : m_info(new DownloadInfo),
+     m_tracker_list(new TrackerList),
++    m_webseed_controller(new WebseedController(this)),
+ 
+     m_chunkList(new ChunkList),
+     m_chunkSelector(new ChunkSelector(file_list()->mutable_data())),
+@@ -81,6 +93,7 @@
+ 
+   assert(m_info->size_pex() == 0 && "DownloadMain::~DownloadMain(): m_info->size_pex() != 0.");
+ 
++  delete m_webseed_controller;
+   delete m_tracker_list;
+   delete m_connectionList;
+ 
+@@ -171,6 +184,8 @@
+   update_endgame();
+ 
+   receive_connect_peers();
++
++  m_webseed_controller->start();
+ }
+ 
+ void
+@@ -180,6 +195,8 @@
+   if (!info()->is_active())
+     return;
+ 
++  m_webseed_controller->stop();
++
+   // Set this early so functions like receive_connect_peers() knows
+   // not to eat available peers.
+   info()->unset_flags(DownloadInfo::flag_active);
+@@ -484,6 +501,275 @@
+   }
+ 
+   m_info->set_metadata_size(size);
++}
++
++namespace {
++
++struct webseed_buffer {
++  char*  data;
++  size_t size;
++  size_t pos;
++};
++
++size_t
++webseed_write_cb(void* contents, size_t size, size_t nmemb, void* userp) {
++  auto* buf = static_cast<webseed_buffer*>(userp);
++  size_t len = size * nmemb;
++
++  if (buf->pos + len > buf->size)
++    return 0;
++
++  std::memcpy(buf->data + buf->pos, contents, len);
++  buf->pos += len;
++  return len;
++}
++
++int
++webseed_progress_cb(void* userp, curl_off_t, curl_off_t, curl_off_t, curl_off_t) {
++  return static_cast<WebseedController*>(userp)->is_stopping() ? 1 : 0;
++}
++
++} // namespace
++
++WebseedController::WebseedController(DownloadMain* download)
++  : m_download(download) {
++}
++
++WebseedController::~WebseedController() {
++  stop();
++}
++
++void
++WebseedController::add_url(const url_type& url) {
++  if (!url.empty())
++    m_url_list.push_back(url);
++}
++
++void
++WebseedController::start() {
++  if (m_active.exchange(true))
++    return;
++
++  m_thread_stop = false;
++  m_working_url_list = m_url_list;
++
++  if (m_working_url_list.empty()) {
++    m_active = false;
++    return;
++  }
++
++  m_all_chunks = std::make_unique<PeerChunks>();
++  m_all_chunks->bitfield()->copy(*m_download->file_list()->bitfield());
++  m_all_chunks->bitfield()->set_all();
++
++  std::mt19937 rng(static_cast<uint32_t>(std::random_device{}()));
++  std::shuffle(m_working_url_list.begin(), m_working_url_list.end(), rng);
++
++  schedule_next();
++}
++
++void
++WebseedController::stop() {
++  m_active = false;
++  m_thread_stop = true;
++
++  if (m_callback_id)
++    main_thread::cancel_callback(m_callback_id);
++
++  if (m_worker_thread.joinable())
++    m_worker_thread.join();
++
++  if (m_current_handle.is_valid()) {
++    m_download->chunk_list()->release(&m_current_handle, ChunkList::release_default);
++    m_current_handle.clear();
++    m_download->chunk_selector()->not_using_index(m_current_index);
++  }
++
++  m_all_chunks.reset();
++  m_working_url_list.clear();
++}
++
++void
++WebseedController::schedule_next() {
++  if (!m_active || m_thread_stop)
++    return;
++
++  if (m_worker_thread.joinable())
++    m_worker_thread.join();
++
++  if (m_working_url_list.empty()) {
++    m_active = false;
++    return;
++  }
++
++  uint32_t index = m_download->chunk_selector()->find(m_all_chunks.get(), false);
++  if (index == ChunkSelector::invalid_chunk) {
++    m_active = false;
++    return;
++  }
++
++  ChunkHandle handle = m_download->chunk_list()->get(index, ChunkList::get_writable);
++  if (!handle.is_valid()) {
++    lt_log_print_info(LOG_TORRENT_WARN, m_download->info(), "webseed", "failed to get writable chunk %u", index);
++    m_active = false;
++    return;
++  }
++
++  m_download->chunk_selector()->using_index(index);
++
++  m_current_index  = index;
++  m_current_handle = handle;
++
++  std::vector<part_type> parts;
++  for (auto& part : *handle.chunk()) {
++    part_type p;
++    p.buffer        = part.chunk().begin();
++    p.size          = part.size();
++    p.file_offset   = part.file_offset();
++    p.relative_path = part.file()->path()->as_string();
++    parts.push_back(std::move(p));
++  }
++
++  m_worker_thread = std::thread(&WebseedController::download_worker, this,
++                                index, m_working_url_list.front(), std::move(parts));
++}
++
++std::string
++WebseedController::build_url(const std::string& base, const std::string& relative_path) const {
++  std::string url = base;
++
++  if (url.empty())
++    return url;
++
++  if (url.back() == '/') {
++    url += m_download->info()->name().str();
++    if (m_download->file_list()->is_multi_file())
++      url += relative_path;
++  } else if (m_download->file_list()->is_multi_file()) {
++    if (!relative_path.empty() && relative_path.front() == '/')
++      url += relative_path;
++    else
++      url += "/" + relative_path;
++  }
++
++  return url;
++}
++
++bool
++WebseedController::download_part(const part_type& part, const std::string& url) {
++  if (part.size == 0)
++    return true;
++
++  webseed_buffer buf{part.buffer, part.size, 0};
++  std::string range = std::to_string(part.file_offset) + "-" +
++                      std::to_string(part.file_offset + part.size - 1);
++
++  CURL* curl = curl_easy_init();
++  if (curl == nullptr)
++    return false;
++
++  curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
++  curl_easy_setopt(curl, CURLOPT_RANGE, range.c_str());
++  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
++  curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 5L);
++  curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
++  curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 15L);
++  curl_easy_setopt(curl, CURLOPT_TIMEOUT, 300L);
++  curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
++  curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, webseed_write_cb);
++  curl_easy_setopt(curl, CURLOPT_WRITEDATA, &buf);
++  curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, webseed_progress_cb);
++  curl_easy_setopt(curl, CURLOPT_XFERINFODATA, this);
++  curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
++
++  CURLcode res = curl_easy_perform(curl);
++  curl_easy_cleanup(curl);
++
++  if (res != CURLE_OK) {
++    lt_log_print_info(LOG_TORRENT_WARN, m_download->info(), "webseed",
++                      "webseed request failed (%s): %s", curl_easy_strerror(res), url.c_str());
++    return false;
++  }
++
++  return buf.pos == part.size;
++}
++
++void
++WebseedController::download_worker(uint32_t index, std::string url, std::vector<part_type> parts) {
++  bool ok = true;
++
++  for (const auto& part : parts) {
++    if (m_thread_stop) {
++      ok = false;
++      break;
++    }
++
++    if (!download_part(part, build_url(url, part.relative_path))) {
++      ok = false;
++      break;
++    }
++  }
++
++  if (!m_thread_stop) {
++    main_thread::callback(m_callback_id, [this, index, url, ok]() {
++      finish_chunk(index, url, ok);
++    });
++  }
++}
++
++void
++WebseedController::finish_chunk(uint32_t index, const std::string& url, bool ok) {
++  if (m_worker_thread.joinable())
++    m_worker_thread.join();
++
++  bool hash_ok = false;
++
++  if (ok && m_current_handle.is_valid() && m_current_index == index) {
++    HashChunk hash_chunk(m_current_handle);
++    hash_chunk.perform(hash_chunk.remaining(), true);
++
++    char hash[HashString::size_data];
++    hash_chunk.hash_c(hash);
++
++    DownloadWrapper* wrapper = nullptr;
++    if (manager != nullptr && manager->download_manager() != nullptr) {
++      auto itr = manager->download_manager()->find(m_download->info());
++      if (itr != manager->download_manager()->end())
++        wrapper = *itr;
++    }
++
++    hash_ok = wrapper != nullptr &&
++              std::memcmp(hash, wrapper->chunk_hash(index), HashString::size_data) == 0;
++  }
++
++  if (m_current_handle.is_valid()) {
++    m_download->chunk_list()->release(&m_current_handle, ChunkList::release_default);
++    m_current_handle.clear();
++  }
++
++  if (!m_active || m_thread_stop)
++    return;
++
++  if (hash_ok) {
++    m_download->file_list()->mark_completed(index);
++
++    if (m_download->file_list()->is_done()) {
++      auto* scheduler = this_thread::scheduler();
++      if (scheduler != nullptr)
++        scheduler->update_wait_for(&m_download->delay_download_done(), std::chrono::microseconds(0));
++    }
++
++    schedule_next();
++    return;
++  }
++
++  m_download->chunk_selector()->not_using_index(index);
++
++  auto itr = std::find(m_working_url_list.begin(), m_working_url_list.end(), url);
++  if (itr != m_working_url_list.end())
++    m_working_url_list.erase(itr);
++
++  schedule_next();
+ }
+ 
+ } // namespace torrent
+diff -ruN rel-orig/libtorrent-0.16.25/src/download/download_main.h rel/libtorrent-0.16.25/src/download/download_main.h
+--- src/download/download_main.h	2026-10-05 09:00:53
++++ src/download/download_main.h	2026-12-21 19:38:23
+@@ -27,6 +27,7 @@
+ class DownloadInfo;
+ class ThrottleList;
+ class InitialSeeding;
++class WebseedController;
+ 
+ class DownloadMain {
+ public:
+@@ -53,6 +54,8 @@
+   tracker::TrackerControllerWrapper tracker_controller()           { return m_tracker_controller; }
+   TrackerList*                      tracker_list()                 { return m_tracker_list; }
+ 
++  WebseedController*  webseed_controller()                       { return m_webseed_controller; }
++
+   DownloadInfo*       info()                                     { return m_info; }
+ 
+   // Only retrieve writable chunks when the download is active.
+@@ -122,6 +125,8 @@
+ 
+   tracker::TrackerControllerWrapper m_tracker_controller;
+   TrackerList*                      m_tracker_list;
++
++  WebseedController*  m_webseed_controller;
+ 
+   class choke_group*  m_choke_group{};
+ 
+diff -ruN rel-orig/libtorrent-0.16.25/src/download/webseed_controller.h rel/libtorrent-0.16.25/src/download/webseed_controller.h
+--- src/download/webseed_controller.h	1970-01-01 01:00:00
++++ src/download/webseed_controller.h	2026-12-21 19:39:05
+@@ -0,0 +1,66 @@
++#ifndef LIBTORRENT_DOWNLOAD_WEBSEED_CONTROLLER_H
++#define LIBTORRENT_DOWNLOAD_WEBSEED_CONTROLLER_H
++
++#include <atomic>
++#include <memory>
++#include <string>
++#include <thread>
++#include <vector>
++
++#include <torrent/common.h>
++#include <torrent/system/callbacks.h>
++
++#include "data/chunk_handle.h"
++
++namespace torrent {
++
++class DownloadMain;
++class PeerChunks;
++
++class WebseedController {
++public:
++  using url_type      = std::string;
++  using url_list_type = std::vector<url_type>;
++
++  WebseedController(DownloadMain* download);
++  ~WebseedController();
++
++  void add_url(const url_type& url);
++  const url_list_type* url_list() const { return &m_url_list; }
++
++  void start();
++  void stop();
++
++  bool is_stopping() const { return m_thread_stop.load(); }
++
++private:
++  struct part_type {
++    char*       buffer;
++    uint32_t    size;
++    uint64_t    file_offset;
++    std::string relative_path;
++  };
++
++  void schedule_next();
++  void download_worker(uint32_t index, std::string url, std::vector<part_type> parts);
++  void finish_chunk(uint32_t index, const std::string& url, bool ok);
++  std::string build_url(const std::string& base, const std::string& relative_path) const;
++  bool download_part(const part_type& part, const std::string& url);
++
++  DownloadMain*       m_download;
++  url_list_type       m_url_list;
++  url_list_type       m_working_url_list;
++
++  std::atomic_bool    m_active{false};
++  std::atomic_bool    m_thread_stop{false};
++  std::thread         m_worker_thread;
++  std::unique_ptr<PeerChunks> m_all_chunks;
++
++  ChunkHandle         m_current_handle;
++  uint32_t            m_current_index{0};
++  system::callback_id m_callback_id{system::make_callback_id()};
++};
++
++} // namespace torrent
++
++#endif
+diff -ruN rel-orig/libtorrent-0.16.25/src/torrent/data/file_list.h rel/libtorrent-0.16.25/src/torrent/data/file_list.h
+--- src/torrent/data/file_list.h	2026-10-05 09:00:53
++++ src/torrent/data/file_list.h	2026-12-21 19:38:23
+@@ -27,6 +27,7 @@
+   friend class DownloadMain;
+   friend class DownloadWrapper;
+   friend class Handshake;
++  friend class WebseedController;
+ 
+   using base_type  = std::vector<std::unique_ptr<File>>;
+   using path_list  = std::vector<std::string>;
