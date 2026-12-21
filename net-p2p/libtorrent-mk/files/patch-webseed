@@ -220,7 +220,7 @@ diff -ruN rel-orig/libtorrent-0.16.25/src/download/download_main.cc rel/libtorre
 +    return;
 +  }
 +
-+  ChunkHandle handle = m_download->chunk_list()->get(index, ChunkList::get_writable);
++  ChunkHandle handle = m_download->chunk_list()->get(index, ChunkList::get_writable | ChunkList::get_not_hashing);
 +  if (!handle.is_valid()) {
 +    lt_log_print_info(LOG_TORRENT_WARN, m_download->info(), "webseed", "failed to get writable chunk %u", index);
 +    m_active = false;

@@ -1,7 +1,7 @@
 PORTNAME=	libtorrent
 PKGNAMESUFFIX=	-mk
 DISTVERSION=	0.16.25
-PORTREVISION=	2
+PORTREVISION=	3
 CATEGORIES=	net-p2p
 MASTER_SITES=	https://github.com/rakshasa/rtorrent/releases/download/v${DISTVERSION}/
 

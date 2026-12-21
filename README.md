@@ -12,7 +12,7 @@ FreeBSD ports and ports overlay used by jails on `srv01`.
 | `editors/trelay` | 0.2.0 | unofficial TypeRelay CLI; daemon mode, rc.d sync service, protocol 6 |
 | `finance/actual-fints` | 0.3.0 | imports FinTS/HBCI transactions (credit card, Festgeld) into Actual Budget; python-fints + actualpy |
 | `multimedia/jellyfin` | 12.4_1 | overlay fix: match `libunwind-devel` by name (the `g…` package version does not satisfy `>0`) |
-| `net-p2p/libtorrent-mk` | 0.16.25_2 | libtorrent with BEP 19 webseed (`url-list`) support |
+| `net-p2p/libtorrent-mk` | 0.16.25_3 | libtorrent with BEP 19 webseed (`url-list`) support |
 | `net-p2p/rtorrent-mk` | 0.16.25_1 | rTorrent linked against `libtorrent-mk`; conflicts with `net-p2p/rtorrent` |
 | `net-p2p/slskd` | 0.26.2_1 | .NET 10, self-contained single-file build; fixed rc.d script |
 | `net-mgmt/smartctl_exporter` | 0.15.0_4 | overlay fix: register SCSI endurance and verify metric descriptors (upstream PR #397) |
