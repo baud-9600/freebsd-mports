@@ -13,6 +13,7 @@ FreeBSD ports and ports overlay used by jails on `srv01`.
 | `finance/actual-fints` | 0.3.0 | imports FinTS/HBCI transactions (credit card, Festgeld) into Actual Budget; python-fints + actualpy |
 | `multimedia/jellyfin` | 12.4_1 | overlay fix: match `libunwind-devel` by name (the `g…` package version does not satisfy `>0`) |
 | `net-p2p/slskd` | 0.26.2_1 | .NET 10, self-contained single-file build; fixed rc.d script |
+| `net-mgmt/smartctl_exporter` | 0.15.0_4 | overlay fix: register SCSI endurance and verify metric descriptors (upstream PR #397) |
 | `sysutils/anytype` | 1.4.3-2026-04-21 | self-hosted Anytype sync server |
 | `sysutils/grub2-bhyve` | | overlay patch for the port in the main tree |
 | `www/opodsync` | 0.5.3 | minimalist GPodder-compatible podcast sync server |
