@@ -78,13 +78,16 @@ fi
 pidfile="/var/run/${name}.pid"
 procname="%%PREFIX%%/bin/searchbase"
 command="/usr/sbin/daemon"
-command_args="-p ${pidfile} -t ${name} -u ${searchbase_user} -o ${searchbase_logfile} -- ${procname}"
+command_args="-p ${pidfile} -t ${name} -o ${searchbase_logfile} -- ${procname}"
 
 start_precmd="searchbase_precmd"
 
 searchbase_precmd()
 {
-	# daemon(8) switches user before opening -o, so create the log file here.
+	# rc.subr starts the command as ${name}_user, so pre-create its pidfile.
+	install -o "${searchbase_user}" -g "${searchbase_group}" -m 0644 \
+	    /dev/null "${pidfile}"
+	# daemon(8) opens -o as the service user, so create the log file here.
 	if [ ! -f "${searchbase_logfile}" ]; then
 		install -o "${searchbase_user}" -g "${searchbase_group}" \
 		    -m 0640 /dev/null "${searchbase_logfile}"

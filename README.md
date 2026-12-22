@@ -19,7 +19,7 @@ FreeBSD ports and ports overlay used by jails on `srv01`.
 | `sysutils/anytype` | 1.4.3-2026-04-21 | self-hosted Anytype sync server |
 | `sysutils/grub2-bhyve` | | overlay patch for the port in the main tree |
 | `www/opodsync` | 0.5.3 | minimalist GPodder-compatible podcast sync server |
-| `www/searchbase` | 1.5.7_1 | web search API and MCP gateway for AI agents; SearXNG, DDGS, DuckDuckGo, Brave, Mojeek and Staan backends |
+| `www/searchbase` | 1.5.7_2 | web search API and MCP gateway for AI agents; SearXNG, DDGS, DuckDuckGo, Brave, Mojeek and Staan backends |
 | `www/py-searxng-devel-mk` | 20261024_1 | SearXNG fork: pin curl_cffi `chrome152` impersonation and raise the Seznam index timeout for LLM JSON clients |
 | `irc/thelounge` | 4.5.2 | The Lounge web IRC client (Node 24); data in `/var/db/thelounge` |
 | `www/actualbudget` | 26.12.0 | Actual Budget sync server (Node 24); data in `/var/db/actualbudget` |
