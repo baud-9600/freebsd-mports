@@ -10,7 +10,7 @@ WWW=		https://github.com/AlexxIT/go2rtc
 
 LICENSE=	AGPLv3
 
-USES=		go:1.24
+USES=		go
 GO_BUILD=	github.com/AlexxIT/go2rtc
 
 do-install:
