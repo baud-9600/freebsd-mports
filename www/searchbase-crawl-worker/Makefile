@@ -17,6 +17,8 @@ USES=		python
 USE_RC_SUBR=	searchbase_crawl_worker
 NO_ARCH=	yes
 NO_BUILD=	yes
+DISTFILES=	# none
+EXTRACT_ONLY=	# none
 
 SUB_LIST=	PYTHON_CMD=${PYTHON_CMD}
 
