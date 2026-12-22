@@ -19,7 +19,7 @@ FreeBSD ports and ports overlay used by jails on `srv01`.
 | `sysutils/anytype` | 1.4.3-2026-04-21 | self-hosted Anytype sync server |
 | `sysutils/grub2-bhyve` | | overlay patch for the port in the main tree |
 | `www/opodsync` | 0.5.3 | minimalist GPodder-compatible podcast sync server |
-| `www/searchbase` | 1.5.7 | web search API and MCP gateway for AI agents; SearXNG, DDGS, DuckDuckGo, Brave, Mojeek and Staan backends |
+| `www/searchbase` | 1.5.7_1 | web search API and MCP gateway for AI agents; SearXNG, DDGS, DuckDuckGo, Brave, Mojeek and Staan backends |
 | `irc/thelounge` | 4.5.2 | The Lounge web IRC client (Node 24); data in `/var/db/thelounge` |
 | `www/actualbudget` | 26.12.0 | Actual Budget sync server (Node 24); data in `/var/db/actualbudget` |
 | `www/typerelay-server` | 0.6.0_15 | TypeRelay sync/API server; pulls www/node24, optional MongoDB, bundled node_modules and editor wasm |
@@ -99,6 +99,23 @@ finding, `--undo` reverts the last deleted batch from the journal in
 
 Any change under `files/` needs a `PORTREVISION` bump: the port has no distfile,
 so poudriere sees no checksum change and would reuse the old package.
+
+## Searchbase
+
+`www/searchbase` installs only the search gateway (REST and MCP on port 8080
+by default); `fetch_url` needs a separate crawl-worker exposing `/extract`.
+Configure it in `/etc/rc.conf`, for example with a local SearXNG backend
+(JSON output enabled in `search.formats`):
+
+```sh
+sysrc searchbase_enable=YES
+sysrc searchbase_search_provider=searxng
+sysrc searchbase_searxng_provider_address=http://searx.example:8888
+service searchbase start
+```
+
+The service runs as `searchbase` and appends its JSON logs to
+`/var/log/searchbase.log`.
 
 ## Local UID/GID
 
