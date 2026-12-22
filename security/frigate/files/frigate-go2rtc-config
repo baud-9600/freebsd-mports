@@ -1,0 +1,210 @@
+#!/usr/local/bin/python3.12
+"""Generate the go2rtc config from the frigate config.
+
+Adapted from the create_config.py helper of the frigate docker image; the
+sys.path hacks are gone because frigate is installed as a regular python
+package, and the output path is /config/go2rtc.yml instead of /dev/shm.
+"""
+
+import os
+import sys
+from typing import Any
+
+from ruamel.yaml import YAML
+
+from frigate.config.env import substitute_frigate_vars
+from frigate.const import BIRDSEYE_PIPE, CONFIG_DIR
+from frigate.ffmpeg_presets import parse_preset_hardware_acceleration_encode
+from frigate.util.config import (
+    find_config_file,
+    is_valid_ffmpeg_path,
+    resolve_ffmpeg_path,
+)
+from frigate.util.services import (
+    apply_go2rtc_ffmpeg_config,
+    is_go2rtc_arbitrary_exec_allowed,
+    is_restricted_go2rtc_stream_source,
+)
+
+OUTPUT_FILE = os.path.join(CONFIG_DIR, "go2rtc.yml")
+
+yaml = YAML()
+
+FRIGATE_ENV_VARS = {k: v for k, v in os.environ.items() if k.startswith("FRIGATE_")}
+
+
+def main() -> None:
+    config_file = find_config_file()
+
+    try:
+        with open(config_file) as f:
+            raw_config = f.read()
+
+        if config_file.endswith((".yaml", ".yml")):
+            config: dict[str, Any] = yaml.load(raw_config)
+        elif config_file.endswith(".json"):
+            import json
+
+            config = json.loads(raw_config)
+    except FileNotFoundError:
+        config = {}
+
+    if config is None:
+        config = {}
+
+    go2rtc_config: dict[str, Any] = config.get("go2rtc", {})
+
+    # Need to enable CORS for go2rtc so the frigate integration / card work
+    # automatically
+    if go2rtc_config.get("api") is None:
+        go2rtc_config["api"] = {"origin": "*"}
+    elif go2rtc_config["api"].get("origin") is None:
+        go2rtc_config["api"]["origin"] = "*"
+
+    if go2rtc_config.get("log") is None:
+        go2rtc_config["log"] = {"format": "text"}
+    elif go2rtc_config["log"].get("format") is None:
+        go2rtc_config["log"]["format"] = "text"
+
+    # ensure there is a default webrtc config
+    if go2rtc_config.get("webrtc") is None:
+        go2rtc_config["webrtc"] = {}
+
+    if go2rtc_config["webrtc"].get("candidates") is None:
+        # should set default stun server so webrtc can work
+        go2rtc_config["webrtc"]["candidates"] = ["stun:8555"]
+
+    if go2rtc_config.get("rtsp", {}).get("username") is not None:
+        go2rtc_config["rtsp"]["username"] = substitute_frigate_vars(
+            go2rtc_config["rtsp"]["username"]
+        )
+
+    if go2rtc_config.get("rtsp", {}).get("password") is not None:
+        go2rtc_config["rtsp"]["password"] = substitute_frigate_vars(
+            go2rtc_config["rtsp"]["password"]
+        )
+
+    # ensure ffmpeg path is set correctly
+    path = config.get("ffmpeg", {}).get("path", "default")
+    if not is_valid_ffmpeg_path(path):
+        print(
+            "[ERROR] ffmpeg path contains spaces, quotes or shell characters, "
+            "using the default ffmpeg instead.",
+            file=sys.stderr,
+        )
+    ffmpeg_path = resolve_ffmpeg_path(path, "ffmpeg")
+
+    for key in apply_go2rtc_ffmpeg_config(go2rtc_config, ffmpeg_path):
+        print(
+            f"[ERROR] go2rtc option '{key}' was ignored because it is disabled by "
+            f"default for security. Set GO2RTC_ALLOW_ARBITRARY_EXEC=true to enable "
+            f"arbitrary exec.",
+            file=sys.stderr,
+        )
+
+    for name in list(go2rtc_config.get("streams", {})):
+        stream = go2rtc_config["streams"][name]
+
+        if isinstance(stream, str):
+            try:
+                formatted_stream = stream.format(**FRIGATE_ENV_VARS)
+                if is_restricted_go2rtc_stream_source(formatted_stream):
+                    print(
+                        f"[ERROR] Stream '{name}' uses a restricted source "
+                        f"(echo/expr/exec or ${{VAR}}) which is disabled by "
+                        f"default for security. Set GO2RTC_ALLOW_ARBITRARY_EXEC=true "
+                        f"to enable restricted sources.",
+                        file=sys.stderr,
+                    )
+                    del go2rtc_config["streams"][name]
+                    continue
+                go2rtc_config["streams"][name] = formatted_stream
+            except KeyError as e:
+                print(
+                    "[ERROR] Invalid substitution found, see "
+                    "https://docs.frigate.video/configuration/restream/advanced-"
+                    "restream-configurations for more info.",
+                    file=sys.stderr,
+                )
+                sys.exit(e)
+
+        elif isinstance(stream, list):
+            filtered_streams = []
+            for i, stream_item in enumerate(stream):
+                try:
+                    formatted_stream = stream_item.format(**FRIGATE_ENV_VARS)
+                    if is_restricted_go2rtc_stream_source(formatted_stream):
+                        print(
+                            f"[ERROR] Stream '{name}' item {i} uses a restricted "
+                            f"source (echo/expr/exec or ${{VAR}}) which is "
+                            f"disabled by default for security. Set "
+                            f"GO2RTC_ALLOW_ARBITRARY_EXEC=true to enable "
+                            f"restricted sources.",
+                            file=sys.stderr,
+                        )
+                        continue
+                    filtered_streams.append(formatted_stream)
+                except KeyError as e:
+                    print(
+                        "[ERROR] Invalid substitution found, see "
+                        "https://docs.frigate.video/configuration/restream/"
+                        "advanced-restream-configurations for more info.",
+                        file=sys.stderr,
+                    )
+                    sys.exit(e)
+
+            if filtered_streams:
+                go2rtc_config["streams"][name] = filtered_streams
+            else:
+                print(
+                    f"[ERROR] Stream '{name}' was removed because all sources "
+                    f"were restricted (echo/expr/exec or ${{VAR}}). Set "
+                    f"GO2RTC_ALLOW_ARBITRARY_EXEC=true to enable restricted "
+                    f"sources.",
+                    file=sys.stderr,
+                )
+                del go2rtc_config["streams"][name]
+
+        elif isinstance(stream, dict):
+            # The map form lets go2rtc resolve the source recursively, which
+            # is effectively a dynamic exec source.
+            if not is_go2rtc_arbitrary_exec_allowed():
+                print(
+                    f"[ERROR] Stream '{name}' uses a dynamic source format which "
+                    f"is disabled by default for security. Set "
+                    f"GO2RTC_ALLOW_ARBITRARY_EXEC=true to enable it.",
+                    file=sys.stderr,
+                )
+                del go2rtc_config["streams"][name]
+
+    # add birdseye restream stream if enabled
+    if config.get("birdseye", {}).get("restream", False):
+        birdseye: dict[str, Any] = config.get("birdseye")
+
+        input = (
+            f"-f rawvideo -pix_fmt yuv420p "
+            f"-video_size {birdseye.get('width', 1280)}x{birdseye.get('height', 720)} "
+            f"-r 10 -i {BIRDSEYE_PIPE}"
+        )
+        # {output} is a placeholder that go2rtc substitutes at runtime
+        ffmpeg_cmd = (
+            "exec:"
+            + parse_preset_hardware_acceleration_encode(
+                ffmpeg_path,
+                config.get("ffmpeg", {}).get("hwaccel_args", ""),
+                input,
+                "'-rtsp_transport tcp -f rtsp {output}'",
+            )
+        )
+
+        if go2rtc_config.get("streams"):
+            go2rtc_config["streams"]["birdseye"] = ffmpeg_cmd
+        else:
+            go2rtc_config["streams"] = {"birdseye": ffmpeg_cmd}
+
+    with open(OUTPUT_FILE, "w") as f:
+        yaml.dump(go2rtc_config, f)
+
+
+if __name__ == "__main__":
+    main()

@@ -8,16 +8,28 @@ FreeBSD ports and ports overlay used by jails on `srv01`.
 | --- | --- | --- |
 | `audio/beets` | 2.12.0_3 | overlay fix: adds `www/py-requests-ratelimiter` for the MusicBrainz plugin; `BANDCAMP` option pulls `audio/py-beetcamp` |
 | `audio/py-beetcamp` | 0.26.0 | Bandcamp autotagger source for beets |
+| `databases/py-peewee` | 3.17.9 | overlay pin: the main-tree port builds peewee 4.x, which breaks consumers pinned to the 3.x API (frigate's `peewee_migrate` 1.14) |
+| `databases/py-peewee-migrate` | 1.14.0 | database migrations for peewee (frigate) |
+| `devel/py-filterpy` | 1.4.1 | pure-python Kalman filter, dependency of `py-norfair` |
+| `devel/py-norfair` | 2.3.0 | object tracker (frigate) |
+| `devel/py-ws4py` | 0.5.1 | websocket utilities (frigate) |
 | `dns/technitium` | 15.6.2_1 | .NET 10 (`lang/dotnet`); `/usr/local/technitium`, data in `/var/db/technitium` |
 | `editors/trelay` | 0.2.0 | unofficial TypeRelay CLI; daemon mode, rc.d sync service, protocol 6 |
 | `finance/actual-fints` | 0.3.0 | imports FinTS/HBCI transactions (credit card, Festgeld) into Actual Budget; python-fints + actualpy |
+| `multimedia/go2rtc` | 1.9.14 | RTSP/WebRTC/HLS restreamer, stream backend for frigate |
 | `multimedia/jellyfin` | 12.4_1 | overlay fix: match `libunwind-devel` by name (the `g…` package version does not satisfy `>0`) |
 | `net-p2p/libtorrent-mk` | 0.16.25_3 | libtorrent with BEP 19 webseed (`url-list`) support |
 | `net-p2p/rtorrent-mk` | 0.16.25_1 | rTorrent linked against `libtorrent-mk`; conflicts with `net-p2p/rtorrent` |
 | `net-p2p/slskd` | 0.26.2_1 | .NET 10, self-contained single-file build; fixed rc.d script |
 | `net-mgmt/smartctl_exporter` | 0.15.0_4 | overlay fix: register SCSI endurance and verify metric descriptors (upstream PR #397) |
+| `net/py-onvif-zeep` | 4.0.2 | async ONVIF client (frigate) |
+| `security/frigate` | 0.18.4 | NVR with realtime local object detection; native install, bundled nginx with the kaltura VOD module and prebuilt web UI |
+| `security/py-http-ece` | 1.2.3 | encrypted content encoding for Web Push (frigate) |
+| `security/py-vapid` | 1.9.2 | VAPID keys and JWT for Web Push (frigate) |
+| `security/py-webpush` | 2.0.3 | Web Push client (frigate) |
 | `sysutils/anytype` | 1.4.3-2026-04-21 | self-hosted Anytype sync server |
 | `sysutils/grub2-bhyve` | | overlay patch for the port in the main tree |
+| `textproc/py-titlecase` | 2.4.1 | title-case a string (frigate) |
 | `www/opodsync` | 0.5.3 | minimalist GPodder-compatible podcast sync server |
 | `www/searchbase` | 1.5.7_2 | web search API and MCP gateway for AI agents; SearXNG, DDGS, DuckDuckGo, Brave, Mojeek and Staan backends |
 | `www/searchbase-crawl-worker` | 1.5.7 | Playwright `/extract` fetch worker for Searchbase; runs as www on port 8010 |
@@ -183,3 +195,29 @@ depend on `www/node20`). The overlay port uses Node 24 and the installed
 2.14.0_1 package is working, so the port is kept as WIP. When bumping it,
 regenerate the npm cache tarball on FreeBSD: `serialport/bindings-cpp` is
 platform-specific.
+
+## Frigate
+
+`security/frigate` installs Frigate 0.18 natively, without Docker:
+
+- the python package lands in the python3.12 site-packages,
+- the web UI is built with `www/node24` and served by a bundled nginx on port
+  8090; that nginx is built from source with the kaltura VOD module, because
+  the main-tree `www/nginx` does not provide it and recording playback needs
+  it,
+- `multimedia/go2rtc` (1.9.14) restreams camera streams on 127.0.0.1:1984,
+- one rc script (`service frigate`) manages all three processes.
+
+Layout: config in `/config` (sample at `/config/config.yml.sample`),
+recordings and clips in `/media/frigate`, web UI in
+`/usr/local/share/frigate/web`.
+
+Audio transcription is not available: sherpa-onnx and ctranslate2 are not
+packaged for FreeBSD. The port patches frigate to import them lazily, so the
+service runs without them and audio transcription stays disabled.
+
+Object detection runs on the CPU through onnxruntime; there is no CUDA build
+of onnxruntime for FreeBSD. The AI features (object descriptions, review
+summaries, chat) are configured through the `genai` section, whose sample
+points the `llamacpp` provider at a llama.cpp server (`base_url`), so the LLM
+side can run in another jail on the GPU.

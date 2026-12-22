@@ -1,0 +1,34 @@
+# Frigate configuration
+# Docs: https://docs.frigate.video/configuration/
+#
+# Copy to /config/config.yml and add your cameras.
+
+genai:
+  # Points the AI features (object descriptions, review summaries, chat)
+  # at the llama.cpp server running in the "llama" jail (Tesla P100 GPU).
+  llama:
+    provider: llamacpp
+    base_url: http://127.0.0.1:9931
+    model: <model-alias>
+    roles: [descriptions, chat]
+
+detectors:
+  # CPU object detection via onnxruntime. There is no CUDA build of
+  # onnxruntime for FreeBSD, so GPU detection is not available.
+  onnx: {}
+
+cameras: {}
+
+record:
+  enabled: true
+  retain:
+    days: 14
+
+mqtt:
+  # The mqtt jail serves mosquitto on the shared host network.
+  enabled: true
+  host: 127.0.0.1
+  port: 1883
+
+go2rtc:
+  # Streams are generated from the cameras section by frigate on each start.

@@ -1,0 +1,29 @@
+PORTNAME=	http-ece
+DISTVERSION=	1.2.3
+CATEGORIES=	security python
+MASTER_SITES=	PYPI
+DISTNAME=	http-ece-${DISTVERSION}
+PKGNAMEPREFIX=	${PYTHON_PKGNAMEPREFIX}
+
+MAINTAINER=	mk@asdfghasdfgh.de
+COMMENT=	Encrypted Content-Encoding for Web Push
+WWW=		https://github.com/web-push-libs/encrypted-content-encoding
+
+LICENSE=	MIT
+
+USES=		python
+USE_PYTHON=	flavors
+NO_BUILD=	yes
+NO_ARCH=	yes
+
+RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}cryptography>0:security/py-cryptography@${PY_FLAVOR}
+
+do-install:
+	${MKDIR} ${STAGEDIR}${PYTHON_SITELIBDIR}
+	cd ${WRKSRC} && ${COPYTREE_DATA} http_ece ${STAGEDIR}${PYTHON_SITELIBDIR}/http_ece
+
+post-install:
+	${FIND} ${STAGEDIR}${PYTHON_SITELIBDIR} -not -type d | ${SORT} | \
+		${SED} -e 's#^${STAGEDIR}${PREFIX}/##' >> ${TMPPLIST}
+
+.include <bsd.port.mk>

@@ -1,0 +1,82 @@
+# PROVIDE: frigate
+# REQUIRE: LOGIN DAEMON NETWORKING
+# KEYWORD: shutdown
+
+# Starts the frigate stack: the bundled nginx (web UI, VOD, API proxy),
+# go2rtc (stream restreaming) and the frigate python app.
+
+. /etc/rc.subr
+
+name=frigate
+rcvar=frigate_enable
+
+load_rc_config ${name}
+
+: ${frigate_enable:=NO}
+: ${frigate_user:=frigate}
+: ${frigate_python:=%%LOCALBASE%%/bin/python3.12}
+: ${frigate_log_dir:=/var/log}
+: ${frigate_config:=/config/config.yml}
+
+nginx_bin=%%FRIGATE_NGINXBIN%%
+nginx_conf=%%FRIGATE_NGINXCONF%%
+go2rtc_config=%%GO2RTC_CONFIG%%
+
+pidfile="/var/run/${name}.pid"
+go2rtc_pidfile="/var/run/go2rtc-frigate.pid"
+nginx_pidfile="/var/run/frigate-nginx.pid"
+logfile="${frigate_log_dir}/${name}.log"
+
+required_files="${frigate_config}"
+
+# frigate uses the system ffmpeg and needs its libavformat version to
+# decide which protocols are supported
+libavformat_major=$(ffmpeg -version 2>/dev/null | grep -m1 -oE "libavformat [0-9]+" | awk '{print $2}')
+
+frigate_startnginx()
+{
+	/usr/sbin/daemon -u ${frigate_user} -f -p ${nginx_pidfile} \
+		-o ${frigate_log_dir}/frigate-nginx.log ${nginx_bin} -c ${nginx_conf}
+}
+
+frigate_startgo2rtc()
+{
+	# regenerate the go2rtc config from the frigate config
+	/usr/sbin/daemon -u ${frigate_user} -f \
+		/usr/local/sbin/frigate-go2rtc-config || true
+	/usr/sbin/daemon -u ${frigate_user} -f -p ${go2rtc_pidfile} \
+		-o ${frigate_log_dir}/go2rtc.log /usr/local/bin/go2rtc \
+		-listen 1984 -config ${go2rtc_config}
+}
+
+frigate_startapp()
+{
+	# the -c string must reach /bin/sh as a single argument, hence eval
+	frigate_app_cmd="cd /opt/frigate && exec env LIBAVFORMAT_VERSION_MAJOR=${libavformat_major:-59} TOKENIZERS_PARALLELISM=true TRANSFORMERS_NO_ADVISORY_WARNINGS=1 CONFIG_FILE=${frigate_config} ${frigate_python} -u -m frigate"
+	eval "/usr/sbin/daemon -u ${frigate_user} -f -p ${pidfile} -o ${logfile} /bin/sh -c \"${frigate_app_cmd}\""
+}
+
+do_start()
+{
+	frigate_startnginx
+	frigate_startgo2rtc
+	frigate_startapp
+}
+
+do_stop()
+{
+	[ -f ${pidfile} ] && kill -TERM $(cat ${pidfile}) && rm ${pidfile}
+	[ -f ${go2rtc_pidfile} ] && kill -TERM $(cat ${go2rtc_pidfile}) && rm ${go2rtc_pidfile}
+	[ -f ${nginx_pidfile} ] && kill -TERM $(cat ${nginx_pidfile}) && rm ${nginx_pidfile}
+}
+
+do_status()
+{
+	if [ -f ${pidfile} ] && kill -0 $(cat ${pidfile}) 2>/dev/null; then
+		echo "${name} is running as pid $(cat ${pidfile})"
+		return 0
+	fi
+	return 1
+}
+
+run_rc_command "$1"
