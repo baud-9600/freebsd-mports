@@ -9,9 +9,9 @@ WWW=		https://github.com/coolapso/searchbase
 LICENSE=	AGPLv3
 LICENSE_FILE=	${FILESDIR}/LICENSE
 
-RUN_DEPENDS=	chrome:www/chromium \
-		${PYTHON_PKGNAMEPREFIX}playwright>=1.49:www/py-playwright \
-		${PYTHON_PKGNAMEPREFIX}html2text>=0:textproc/py-html2text
+# www/chromium and www/py-playwright are installed separately; pulling them in
+# here would rebuild Chromium and the whole Playwright Linux dependency set.
+RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}html2text>=0:textproc/py-html2text
 
 USES=		python
 USE_RC_SUBR=	searchbase_crawl_worker

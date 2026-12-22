@@ -2,7 +2,10 @@
 { type: install
   message: <<EOM
 The Searchbase crawl worker is disabled by default. It runs as www on port
-8010 and uses the native www/chromium binary through Playwright.
+8010 and uses the native www/chromium binary through Playwright. Install the
+runtime packages first if they are not already present:
+
+  pkg install www/chromium www/py-playwright www/py-html2text
 
 Enable and start it:
 
