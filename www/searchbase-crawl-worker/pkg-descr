@@ -1,3 +1,4 @@
 Small HTTP worker compatible with the Searchbase crawl-worker /extract API.
-It fetches one URL with Playwright, converts the rendered page to Markdown with
-html2text, and returns the Searchbase ExtractResponse JSON shape.
+It fetches one URL with Playwright driving the native Chromium browser,
+converts the rendered page to Markdown with html2text, and returns the
+Searchbase ExtractResponse JSON shape.

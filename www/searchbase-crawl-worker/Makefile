@@ -9,7 +9,8 @@ WWW=		https://github.com/coolapso/searchbase
 LICENSE=	AGPLv3
 LICENSE_FILE=	${FILESDIR}/LICENSE
 
-RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}playwright>=1.49:www/py-playwright \
+RUN_DEPENDS=	chrome:www/chromium \
+		${PYTHON_PKGNAMEPREFIX}playwright>=1.49:www/py-playwright \
 		${PYTHON_PKGNAMEPREFIX}html2text>=0:textproc/py-html2text
 
 USES=		python

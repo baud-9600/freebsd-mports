@@ -13,9 +13,8 @@
 # searchbase_crawl_worker_host (str):     Listen address. (Default=0.0.0.0)
 # searchbase_crawl_worker_timeout (str):  Page load timeout in milliseconds.
 #                                         (Default=30000)
-# searchbase_crawl_worker_browsers (str): Directory holding the Playwright
-#                                         browser builds.
-#                                         (Default=/var/db/searchbase-crawl-worker/browsers)
+# searchbase_crawl_worker_chrome (str):   Chromium binary for Playwright.
+#                                         (Default=/usr/local/bin/chrome)
 # searchbase_crawl_worker_log (str):      Log file. (Default=/var/log/searchbase_crawl_worker.log)
 
 . /etc/rc.subr
@@ -29,14 +28,14 @@ rcvar=searchbase_crawl_worker_enable
 : ${searchbase_crawl_worker_port:="8010"}
 : ${searchbase_crawl_worker_host:="0.0.0.0"}
 : ${searchbase_crawl_worker_timeout:="30000"}
-: ${searchbase_crawl_worker_browsers:="/var/db/searchbase-crawl-worker/browsers"}
+: ${searchbase_crawl_worker_chrome:="/usr/local/bin/chrome"}
 : ${searchbase_crawl_worker_log:="/var/log/searchbase_crawl_worker.log"}
 
 export HOME="/var/db/searchbase-crawl-worker"
-export PLAYWRIGHT_BROWSERS_PATH="${searchbase_crawl_worker_browsers}"
 export SEARCHBASE_WORKER_HOST="${searchbase_crawl_worker_host}"
 export SEARCHBASE_WORKER_PORT="${searchbase_crawl_worker_port}"
 export SEARCHBASE_WORKER_TIMEOUT_MS="${searchbase_crawl_worker_timeout}"
+export SEARCHBASE_WORKER_CHROME="${searchbase_crawl_worker_chrome}"
 
 pidfile="/var/run/${name}.pid"
 procname="daemon"

@@ -2,13 +2,9 @@
 { type: install
   message: <<EOM
 The Searchbase crawl worker is disabled by default. It runs as www on port
-8010 and needs the Linux Playwright Firefox build installed once:
+8010 and uses the native www/chromium binary through Playwright.
 
-  install -d -o www -g www -m 0750 /var/db/searchbase-crawl-worker
-  install -d -o www -g www -m 0750 /var/db/searchbase-crawl-worker/browsers
-  su -m www -c 'PLAYWRIGHT_BROWSERS_PATH=/var/db/searchbase-crawl-worker/browsers playwright install firefox'
-
-Then enable and start it:
+Enable and start it:
 
   sysrc searchbase_crawl_worker_enable=YES
   service searchbase_crawl_worker start
@@ -17,9 +13,6 @@ Point Searchbase at it:
 
   sysrc searchbase_crawl_worker_address=http://<host>:8010
   service searchbase restart
-
-The worker needs the Linuxulator and the linux_base-rl9 packages installed by
-www/py-playwright.
 EOM
 }
 ]

@@ -107,8 +107,8 @@ so poudriere sees no checksum change and would reuse the old package.
 `www/searchbase` installs the search gateway (REST and MCP on port 8080 by
 default); `fetch_url` and `/api/v1/fetch` need a separate crawl-worker
 exposing `/extract`. `www/searchbase-crawl-worker` provides that worker with
-Playwright and `textproc/py-html2text` instead of the upstream Crawl4AI image,
-which is not packaged on FreeBSD.
+Playwright, native `www/chromium` and `textproc/py-html2text` instead of the
+upstream Crawl4AI image, which is not packaged on FreeBSD.
 
 Configure the gateway in `/etc/rc.conf`, for example with a local SearXNG
 backend (JSON output enabled in `search.formats`):
@@ -124,19 +124,16 @@ service searchbase start
 The gateway runs as `searchbase` and appends its JSON logs to
 `/var/log/searchbase.log`.
 
-Install the worker's Linux Playwright Firefox build once, then enable the
-worker (it runs as `www`, stores browsers in
-`/var/db/searchbase-crawl-worker/browsers` and logs to
+Enable the worker (it runs as `www`, uses `/usr/local/bin/chrome` and logs to
 `/var/log/searchbase_crawl_worker.log`):
 
 ```sh
-su -m www -c 'PLAYWRIGHT_BROWSERS_PATH=/var/db/searchbase-crawl-worker/browsers playwright install firefox'
 sysrc searchbase_crawl_worker_enable=YES
 service searchbase_crawl_worker start
 ```
 
-Playwright comes from the main-tree `www/py-playwright` port and needs the
-Linuxulator, `emulators/linux_base-rl9` and the Linux `-rl9` library ports.
+Playwright comes from the main-tree `www/py-playwright` port; the worker drives
+the native `www/chromium` browser with `--no-sandbox`.
 
 ## searxng (mk fork)
 
