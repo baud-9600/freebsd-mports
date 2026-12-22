@@ -38,8 +38,8 @@ GO2RTC_CONFIG=	/config/go2rtc.yml
 
 # The web build needs node and npm; nginx is built with the kaltura VOD
 # module, which the stock nginx port does not provide.
-BUILD_DEPENDS=	devel/pcre2>0 \
-		security/openssl>0 \
+BUILD_DEPENDS=	pcre2>0:devel/pcre2 \
+		openssl>0:security/openssl \
 		${NODEJS_PKGNAMEPREFIX}npm>0:www/npm${NODEJS_SUFFIX}
 
 RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}aiofiles>0:devel/py-aiofiles@${PY_FLAVOR} \
