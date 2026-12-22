@@ -1,0 +1,10 @@
+[
+{ type: install
+  message: <<EOM
+If you want to use SearxNG in a production environment, use www/nginx, www/apache24,
+or www/uwsgi. The rc script for this port does not use any of them.
+
+For LLM clients, keep "json" in search.formats in /usr/local/etc/searxng.yml.
+EOM
+}
+]

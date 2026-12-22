@@ -20,6 +20,7 @@ FreeBSD ports and ports overlay used by jails on `srv01`.
 | `sysutils/grub2-bhyve` | | overlay patch for the port in the main tree |
 | `www/opodsync` | 0.5.3 | minimalist GPodder-compatible podcast sync server |
 | `www/searchbase` | 1.5.7_1 | web search API and MCP gateway for AI agents; SearXNG, DDGS, DuckDuckGo, Brave, Mojeek and Staan backends |
+| `www/py-searxng-devel-mk` | 20261024_1 | SearXNG fork: pin curl_cffi `chrome152` impersonation and raise the Seznam index timeout for LLM JSON clients |
 | `irc/thelounge` | 4.5.2 | The Lounge web IRC client (Node 24); data in `/var/db/thelounge` |
 | `www/actualbudget` | 26.12.0 | Actual Budget sync server (Node 24); data in `/var/db/actualbudget` |
 | `www/typerelay-server` | 0.6.0_15 | TypeRelay sync/API server; pulls www/node24, optional MongoDB, bundled node_modules and editor wasm |
@@ -116,6 +117,19 @@ service searchbase start
 
 The service runs as `searchbase` and appends its JSON logs to
 `/var/log/searchbase.log`.
+
+## searxng (mk fork)
+
+`www/py-searxng-devel-mk` is based on `www/py-searxng-devel` and conflicts with
+it. It carries two source patches:
+
+- `searx/network/client.py`: `DEFAULT_IMPERSONATE = "chrome152"`, because the
+  `chrome` alias resolves to `chrome154`, which the installed curl_cffi
+  rejects with `ImpersonateError`.
+- `searx/engines/seznam.py`: the index fetch timeout is 8 seconds instead of 3.
+
+The instance configuration (`/usr/local/etc/searxng.yml`) is not shipped by
+the port. Keep `json` in `search.formats` for Searchbase and other API clients.
 
 ## Local UID/GID
 
