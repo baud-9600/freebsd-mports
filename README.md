@@ -19,6 +19,7 @@ FreeBSD ports and ports overlay used by jails on `srv01`.
 | `sysutils/anytype` | 1.4.3-2026-04-21 | self-hosted Anytype sync server |
 | `sysutils/grub2-bhyve` | | overlay patch for the port in the main tree |
 | `www/opodsync` | 0.5.3 | minimalist GPodder-compatible podcast sync server |
+| `www/searchbase` | 1.5.7 | web search API and MCP gateway for AI agents; SearXNG, DDGS, DuckDuckGo, Brave, Mojeek and Staan backends |
 | `irc/thelounge` | 4.5.2 | The Lounge web IRC client (Node 24); data in `/var/db/thelounge` |
 | `www/actualbudget` | 26.12.0 | Actual Budget sync server (Node 24); data in `/var/db/actualbudget` |
 | `www/typerelay-server` | 0.6.0_15 | TypeRelay sync/API server; pulls www/node24, optional MongoDB, bundled node_modules and editor wasm |
@@ -101,12 +102,12 @@ so poudriere sees no checksum change and would reuse the old package.
 
 ## Local UID/GID
 
-`net-p2p/slskd` uses UID/GID 789, `www/actualbudget` 786 and `irc/thelounge`
-787. The `UIDs` and `GIDs` files in this repo are intended to be copied to the
-poudriere environment (for example `/usr/local/etc/poudriere-UIDs` and
-`/usr/local/etc/poudriere-GIDs`) and copied into the build jail by an executable
-poudriere hook. They are deliberately not added to the host's `passwd`/`group`
-databases.
+`net-p2p/slskd` uses UID/GID 789, `www/actualbudget` 786, `irc/thelounge`
+787 and `www/searchbase` 788. The `UIDs` and `GIDs` files in this repo are
+intended to be copied to the poudriere environment (for example
+`/usr/local/etc/poudriere-UIDs` and `/usr/local/etc/poudriere-GIDs`) and copied
+into the build jail by an executable poudriere hook. They are deliberately not
+added to the host's `passwd`/`group` databases.
 
 ## Technitium
 

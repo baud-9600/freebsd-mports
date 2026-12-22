@@ -1,0 +1,83 @@
+#!/bin/sh
+
+# PROVIDE: searchbase
+# REQUIRE: DAEMON NETWORKING
+# KEYWORD: shutdown
+#
+# Add the following lines to /etc/rc.conf to enable the gateway:
+#
+# searchbase_enable (bool):                 Set to YES to enable searchbase.
+#                                           Default is NO.
+# searchbase_user (str):                    User to run searchbase as.
+#                                           Default is "searchbase".
+# searchbase_group (str):                   Group to run searchbase as.
+#                                           Default is "searchbase".
+# searchbase_port (str):                    Listen port. Default is "8080".
+# searchbase_search_provider (str):         Search backend: searchbase_ddg,
+#                                           ddgs, searxng, brave, mojeek or staan.
+#                                           Default is "searchbase_ddg".
+# searchbase_searxng_provider_address (str): Base URL of the SearXNG instance.
+# searchbase_ddgs_provider_address (str):   Base URL of the DDGS service.
+# searchbase_crawl_worker_address (str):    Base URL of the fetch worker.
+#                                           Default is "http://localhost:8000".
+# searchbase_address (str):                 Public base URL for MCP SSE clients.
+# searchbase_log_level (str):               error, warn, info or debug.
+# searchbase_logfile (str):                 Log file. Default is
+#                                           /var/log/searchbase.log.
+# searchbase_mcp_heartbeat_enabled (bool):  Send MCP heartbeat pings.
+#                                           Default is NO.
+# searchbase_mcp_heartbeat_interval (str):  Heartbeat interval in seconds.
+#                                           Default is "60".
+# searchbase_brave_api_token (str):         Brave Search API token.
+# searchbase_mojeek_api_key (str):          Mojeek Search API key.
+# searchbase_staan_api_key (str):           Staan Web Search API key.
+
+. /etc/rc.subr
+
+name="searchbase"
+desc="Searchbase web search gateway"
+rcvar=searchbase_enable
+
+load_rc_config ${name}
+
+: ${searchbase_enable:="NO"}
+: ${searchbase_user:="searchbase"}
+: ${searchbase_group:="searchbase"}
+: ${searchbase_port:="8080"}
+: ${searchbase_search_provider:="searchbase_ddg"}
+: ${searchbase_searxng_provider_address:=""}
+: ${searchbase_ddgs_provider_address:=""}
+: ${searchbase_crawl_worker_address:="http://localhost:8000"}
+: ${searchbase_address:=""}
+: ${searchbase_log_level:="error"}
+: ${searchbase_logfile:="/var/log/searchbase.log"}
+: ${searchbase_mcp_heartbeat_enabled:="NO"}
+: ${searchbase_mcp_heartbeat_interval:="60"}
+: ${searchbase_brave_api_token:=""}
+: ${searchbase_mojeek_api_key:=""}
+: ${searchbase_staan_api_key:=""}
+
+export SEARCHBASE_PORT="${searchbase_port}"
+export SEARCHBASE_SEARCH_PROVIDER="${searchbase_search_provider}"
+export SEARCHBASE_SEARXNG_PROVIDER_ADDRESS="${searchbase_searxng_provider_address}"
+export SEARCHBASE_DDGS_PROVIDER_ADDRESS="${searchbase_ddgs_provider_address}"
+export SEARCHBASE_CRAWL_WORKER_ADDRESS="${searchbase_crawl_worker_address}"
+export SEARCHBASE_ADDRESS="${searchbase_address}"
+export SEARCHBASE_LOG_LEVEL="${searchbase_log_level}"
+export SEARCHBASE_MCP_HEARTBEAT_INTERVAL="${searchbase_mcp_heartbeat_interval}"
+export SEARCHBASE_BRAVE_API_TOKEN="${searchbase_brave_api_token}"
+export SEARCHBASE_MOJEEK_API_KEY="${searchbase_mojeek_api_key}"
+export SEARCHBASE_STAAN_API_KEY="${searchbase_staan_api_key}"
+
+if checkyesno searchbase_mcp_heartbeat_enabled; then
+	export SEARCHBASE_MCP_HEARTBEAT_ENABLED="true"
+else
+	export SEARCHBASE_MCP_HEARTBEAT_ENABLED="false"
+fi
+
+pidfile="/var/run/${name}.pid"
+procname="%%PREFIX%%/bin/searchbase"
+command="/usr/sbin/daemon"
+command_args="-p ${pidfile} -t ${name} -u ${searchbase_user} -o ${searchbase_logfile} -- ${procname}"
+
+run_rc_command "$1"

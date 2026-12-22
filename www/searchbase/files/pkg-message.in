@@ -1,0 +1,20 @@
+[
+{ type: install
+  message: <<EOM
+Searchbase has been installed. The gateway is disabled by default.
+
+For a local SearXNG backend, enable it with:
+
+  sysrc searchbase_enable=YES
+  sysrc searchbase_search_provider=searxng
+  sysrc searchbase_searxng_provider_address=http://searxng.example:8080
+  sysrc searchbase_crawl_worker_address=http://crawl-worker.example:8000
+  service searchbase start
+
+SearXNG must return JSON: add "json" to search.formats in its settings.yml.
+This package installs the gateway only; URL fetching needs a compatible
+crawl-worker (/extract service) as configured by
+searchbase_crawl_worker_address.
+EOM
+}
+]

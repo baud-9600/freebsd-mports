@@ -1,0 +1,4 @@
+Searchbase is a privacy-friendly web search gateway for AI agents. It exposes
+compact search results and URL fetching through REST and the Model Context
+Protocol (MCP), with searxng, ddgs, DuckDuckGo, Brave, Mojeek and Staan search
+backends.
