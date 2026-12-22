@@ -1,0 +1,2 @@
+share/searchbase-crawl-worker/worker.py
+@dir(www,www,0750) /var/db/searchbase-crawl-worker

@@ -1,6 +1,6 @@
 PORTNAME=	searxng
 DISTVERSION=	20261024
-PORTREVISION=	1
+PORTREVISION=	2
 CATEGORIES=	www python
 PKGNAMEPREFIX=	${PYTHON_PKGNAMEPREFIX}
 PKGNAMESUFFIX=	-devel-mk
@@ -58,7 +58,8 @@ SUB_LIST=	PYTHON_CMD=${PYTHON_CMD}
 
 # curl_cffi maps the "chrome" alias to chrome154, which this libcurl-impersonate
 # rejects, so every outgoing engine request fails with ImpersonateError.
-# Seznam fetches its index with a hard-coded 3s timeout; 8s tolerates slow DNS.
+# Seznam's request() fetches the homepage first, which redirects to the slow and
+# unreliable bcr.iva.seznam.cz; query the search URL directly instead.
 post-patch: # expect dependencies to be backwards-compatible, otherwise it is difficult to have a port
 	@${REINPLACE_CMD} -e 's|==|>=|' ${WRKSRC}/requirements.txt
 

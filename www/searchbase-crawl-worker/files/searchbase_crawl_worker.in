@@ -1,0 +1,58 @@
+#!/bin/sh
+
+# PROVIDE: searchbase_crawl_worker
+# REQUIRE: DAEMON NETWORKING
+# KEYWORD: shutdown
+#
+# Configuration settings for searchbase_crawl_worker in /etc/rc.conf
+#
+# searchbase_crawl_worker_enable (bool):  Enable the worker. (Default=NO)
+# searchbase_crawl_worker_user (str):     User to run the worker as. (Default=www)
+# searchbase_crawl_worker_group (str):    Group to run the worker as. (Default=www)
+# searchbase_crawl_worker_port (str):     Listen port. (Default=8010)
+# searchbase_crawl_worker_host (str):     Listen address. (Default=0.0.0.0)
+# searchbase_crawl_worker_timeout (str):  Page load timeout in milliseconds.
+#                                         (Default=30000)
+# searchbase_crawl_worker_browsers (str): Directory holding the Playwright
+#                                         browser builds.
+#                                         (Default=/var/db/searchbase-crawl-worker/browsers)
+# searchbase_crawl_worker_log (str):      Log file. (Default=/var/log/searchbase_crawl_worker.log)
+
+. /etc/rc.subr
+
+name="searchbase_crawl_worker"
+rcvar=searchbase_crawl_worker_enable
+
+: ${searchbase_crawl_worker_enable:="NO"}
+: ${searchbase_crawl_worker_user:="www"}
+: ${searchbase_crawl_worker_group:="www"}
+: ${searchbase_crawl_worker_port:="8010"}
+: ${searchbase_crawl_worker_host:="0.0.0.0"}
+: ${searchbase_crawl_worker_timeout:="30000"}
+: ${searchbase_crawl_worker_browsers:="/var/db/searchbase-crawl-worker/browsers"}
+: ${searchbase_crawl_worker_log:="/var/log/searchbase_crawl_worker.log"}
+
+export HOME="/var/db/searchbase-crawl-worker"
+export PLAYWRIGHT_BROWSERS_PATH="${searchbase_crawl_worker_browsers}"
+export SEARCHBASE_WORKER_HOST="${searchbase_crawl_worker_host}"
+export SEARCHBASE_WORKER_PORT="${searchbase_crawl_worker_port}"
+export SEARCHBASE_WORKER_TIMEOUT_MS="${searchbase_crawl_worker_timeout}"
+
+pidfile="/var/run/${name}.pid"
+procname="daemon"
+command=/usr/sbin/daemon
+command_args=" -c -o ${searchbase_crawl_worker_log} -P ${pidfile} %%PYTHON_CMD%% %%PREFIX%%/share/searchbase-crawl-worker/worker.py"
+start_precmd="searchbase_crawl_worker_precmd"
+
+searchbase_crawl_worker_precmd()
+{
+	install -o ${searchbase_crawl_worker_user} -g ${searchbase_crawl_worker_group} \
+	    /dev/null ${pidfile}
+	if [ ! -f "${searchbase_crawl_worker_log}" ]; then
+		install -o ${searchbase_crawl_worker_user} -g ${searchbase_crawl_worker_group} \
+		    -m 640 /dev/null "${searchbase_crawl_worker_log}"
+	fi
+}
+
+load_rc_config $name
+run_rc_command "$1"

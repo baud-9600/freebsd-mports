@@ -20,7 +20,8 @@ FreeBSD ports and ports overlay used by jails on `srv01`.
 | `sysutils/grub2-bhyve` | | overlay patch for the port in the main tree |
 | `www/opodsync` | 0.5.3 | minimalist GPodder-compatible podcast sync server |
 | `www/searchbase` | 1.5.7_2 | web search API and MCP gateway for AI agents; SearXNG, DDGS, DuckDuckGo, Brave, Mojeek and Staan backends |
-| `www/py-searxng-devel-mk` | 20261024_1 | SearXNG fork: pin curl_cffi `chrome152` impersonation and raise the Seznam index timeout for LLM JSON clients |
+| `www/searchbase-crawl-worker` | 1.5.7 | Playwright `/extract` fetch worker for Searchbase; runs as www on port 8010 |
+| `www/py-searxng-devel-mk` | 20261024_2 | SearXNG fork: pin curl_cffi `chrome152` impersonation and query Seznam directly for LLM JSON clients |
 | `irc/thelounge` | 4.5.2 | The Lounge web IRC client (Node 24); data in `/var/db/thelounge` |
 | `www/actualbudget` | 26.12.0 | Actual Budget sync server (Node 24); data in `/var/db/actualbudget` |
 | `www/typerelay-server` | 0.6.0_15 | TypeRelay sync/API server; pulls www/node24, optional MongoDB, bundled node_modules and editor wasm |
@@ -103,20 +104,39 @@ so poudriere sees no checksum change and would reuse the old package.
 
 ## Searchbase
 
-`www/searchbase` installs only the search gateway (REST and MCP on port 8080
-by default); `fetch_url` needs a separate crawl-worker exposing `/extract`.
-Configure it in `/etc/rc.conf`, for example with a local SearXNG backend
-(JSON output enabled in `search.formats`):
+`www/searchbase` installs the search gateway (REST and MCP on port 8080 by
+default); `fetch_url` and `/api/v1/fetch` need a separate crawl-worker
+exposing `/extract`. `www/searchbase-crawl-worker` provides that worker with
+Playwright and `textproc/py-html2text` instead of the upstream Crawl4AI image,
+which is not packaged on FreeBSD.
+
+Configure the gateway in `/etc/rc.conf`, for example with a local SearXNG
+backend (JSON output enabled in `search.formats`):
 
 ```sh
 sysrc searchbase_enable=YES
 sysrc searchbase_search_provider=searxng
-sysrc searchbase_searxng_provider_address=http://searx.example:8888
+sysrc searchbase_searxng_provider_address=https://searx.example
+sysrc searchbase_crawl_worker_address=http://playwright.example:8010
 service searchbase start
 ```
 
-The service runs as `searchbase` and appends its JSON logs to
+The gateway runs as `searchbase` and appends its JSON logs to
 `/var/log/searchbase.log`.
+
+Install the worker's Linux Playwright Firefox build once, then enable the
+worker (it runs as `www`, stores browsers in
+`/var/db/searchbase-crawl-worker/browsers` and logs to
+`/var/log/searchbase_crawl_worker.log`):
+
+```sh
+su -m www -c 'PLAYWRIGHT_BROWSERS_PATH=/var/db/searchbase-crawl-worker/browsers playwright install firefox'
+sysrc searchbase_crawl_worker_enable=YES
+service searchbase_crawl_worker start
+```
+
+Playwright comes from the main-tree `www/py-playwright` port and needs the
+Linuxulator, `emulators/linux_base-rl9` and the Linux `-rl9` library ports.
 
 ## searxng (mk fork)
 
@@ -126,7 +146,8 @@ it. It carries two source patches:
 - `searx/network/client.py`: `DEFAULT_IMPERSONATE = "chrome152"`, because the
   `chrome` alias resolves to `chrome154`, which the installed curl_cffi
   rejects with `ImpersonateError`.
-- `searx/engines/seznam.py`: the index fetch timeout is 8 seconds instead of 3.
+- `searx/engines/seznam.py`: query the search URL directly instead of fetching
+  the homepage, which redirects to `bcr.iva.seznam.cz` and often times out.
 
 The instance configuration (`/usr/local/etc/searxng.yml`) is not shipped by
 the port. Keep `json` in `search.formats` for Searchbase and other API clients.
