@@ -1,0 +1,43 @@
+PORTNAME=	transformers
+DISTVERSION=	4.45.2
+CATEGORIES=	misc python
+MASTER_SITES=	PYPI
+DISTNAME=	transformers-${DISTVERSION}
+PKGNAMEPREFIX=	${PYTHON_PKGNAMEPREFIX}
+
+MAINTAINER=	mk@asdfghasdfgh.de
+COMMENT=	Transformer-based machine learning for text, computer vision and audio
+WWW=		https://huggingface.co/transformers
+
+LICENSE=	APACHE20
+LICENSE_FILE=	${WRKSRC}/LICENSE
+
+# The main-tree port (5.3.0) unconditionally pulls the full torch stack,
+# torchvision, torchaudio, librosa and sagemaker. Frigate only uses the core
+# package (AutoTokenizer / AutoFeatureExtractor for embeddings), so this
+# overlay builds 4.45 with the core dependencies only.
+USES=		python
+USE_PYTHON=	flavors
+NO_BUILD=	yes
+NO_ARCH=	yes
+
+RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}filelock>0:sysutils/py-filelock@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}huggingface-hub>0:misc/py-huggingface-hub@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}numpy>0:math/py-numpy@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}packaging>0:devel/py-packaging@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}pyyaml>0:devel/py-pyyaml@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}regex>0:textproc/py-regex@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}requests>0:www/py-requests@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}safetensors>0:misc/py-safetensors@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}tokenizers>0:textproc/py-tokenizers@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}tqdm>0:misc/py-tqdm@${PY_FLAVOR}
+
+do-install:
+	${MKDIR} ${STAGEDIR}${PYTHON_SITELIBDIR}
+	cd ${WRKSRC} && ${COPYTREE_DATA} transformers ${STAGEDIR}${PYTHON_SITELIBDIR}/transformers
+
+post-install:
+	${FIND} ${STAGEDIR}${PYTHON_SITELIBDIR} -not -type d | ${SORT} | \
+		${SED} -e 's#^${STAGEDIR}${PREFIX}/##' >> ${TMPPLIST}
+
+.include <bsd.port.mk>

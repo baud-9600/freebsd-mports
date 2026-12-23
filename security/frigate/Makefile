@@ -1,22 +1,6 @@
 PORTNAME=	frigate
 DISTVERSION=	0.18.4
 CATEGORIES=	security
-MASTER_SITES=	https://codeload.github.com/blakeblackshear/frigate/tar.gz/v${DISTVERSION} | \
-		https://nginx.org/download/ | \
-		https://codeload.github.com/dio-az/nginx-vod-module/tar.gz/v1.11.3 | \
-		https://codeload.github.com/vision5/ngx_devel_kit/tar.gz/v0.3.3 | \
-		https://codeload.github.com/openresty/set-misc-nginx-module/tar.gz/v0.33
-
-NGINX_VERSION=	1.30.7
-NGINX_VOD_MODULE_VERSION=	1.11.3
-NGX_DEVEL_KIT_VERSION=	0.3.3
-SET_MISC_MODULE_VERSION=	0.33
-
-DISTFILES=	${DISTNAME}${EXTRACT_SUFX} \
-		nginx-${NGINX_VERSION}.tar.gz \
-		nginx-vod-module-${NGINX_VOD_MODULE_VERSION}.tar.gz \
-		ngx_devel_kit-${NGX_DEVEL_KIT_VERSION}.tar.gz \
-		set-misc-nginx-module-${SET_MISC_MODULE_VERSION}.tar.gz
 
 MAINTAINER=	mk@asdfghasdfgh.de
 COMMENT=	NVR with realtime local object detection
@@ -25,25 +9,29 @@ WWW=		https://frigate.video/
 LICENSE=	MIT
 LICENSE_FILE=	${WRKSRC}/LICENSE
 
-USES=		nodejs:24 python:3.12
+
+USES=		localbase nodejs:24,build python:3.12 ssl
+USE_GITHUB=	yes
+GH_ACCOUNT=	blakeblackshear
+GH_PROJECT=	frigate
+GH_TAGNAME=	v${DISTVERSION}
+
 USE_RC_SUBR=	frigate
 USERS=		frigate
 GROUPS=		frigate
+PLIST=		${FILESDIR}/pkg-plist
 
 FRIGATE_WEBROOT=	${PREFIX}/share/frigate/web
-FRIGATE_NGINXCONF=	${PREFIX}/etc/frigate/nginx/nginx.conf
-FRIGATE_NGINXDIR=	${PREFIX}/etc/frigate/nginx
-FRIGATE_NGINXBIN=	${PREFIX}/frigate/nginx/sbin/nginx
 GO2RTC_CONFIG=	/config/go2rtc.yml
 
-# The web build needs node and npm; nginx is built with the kaltura VOD
-# module, which the stock nginx port does not provide.
-BUILD_DEPENDS=	pcre2>0:devel/pcre2 \
-		openssl>0:security/openssl \
-		${NODEJS_PKGNAMEPREFIX}npm>0:www/npm${NODEJS_SUFFIX}
 
+# The web build needs node and npm.
+BUILD_DEPENDS=	npm${NODEJS_SUFFIX}>0:www/npm${NODEJS_SUFFIX}
 RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}aiofiles>0:devel/py-aiofiles@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}aiohttp>0:www/py-aiohttp@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}click>0:devel/py-click@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}cryptography>0:security/py-cryptography@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}fastapi>0:www/py-fastapi@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}filelock>0:sysutils/py-filelock@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}google-genai>0:misc/py-google-genai@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}httpx>0:www/py-httpx@${PY_FLAVOR} \
@@ -66,8 +54,10 @@ RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}aiofiles>0:devel/py-aiofiles@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}psutil>0:sysutils/py-psutil@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}py3nvml>0:devel/py-py3nvml@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}pyclipper>0:math/py-pyclipper@${PY_FLAVOR} \
-		${PYTHON_PKGNAMEPREFIX}pydantic>0:devel/py-pydantic@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}pydantic2>0:devel/py-pydantic2@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}python-multipart>0:www/py-python-multipart@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}pytz>0:devel/py-pytz@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}pyzmq>0:net/py-pyzmq@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}rapidfuzz>0:devel/py-rapidfuzz@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}regex>0:textproc/py-regex@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}requests>0:www/py-requests@${PY_FLAVOR} \
@@ -78,6 +68,7 @@ RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}aiofiles>0:devel/py-aiofiles@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}shapely>0:devel/py-shapely@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}setproctitle>0:devel/py-setproctitle@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}slowapi>0:www/py-slowapi@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}starlette>0:www/py-starlette@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}starlette-context>0:www/py-starlette-context@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}titlecase>0:textproc/py-titlecase@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}transformers>0:misc/py-transformers@${PY_FLAVOR} \
@@ -91,15 +82,13 @@ RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}aiofiles>0:devel/py-aiofiles@${PY_FLAVOR} \
 		${LOCALBASE}/bin/ffmpeg:multimedia/ffmpeg \
 		${LOCALBASE}/bin/go2rtc:multimedia/go2rtc
 
-SUB_FILES=	frigate nginx.conf nginx-auth_location.conf pkg-message
+SUB_FILES=	frigate pkg-message
 SUB_LIST=	FRIGATE_WEBROOT=${FRIGATE_WEBROOT} \
-		FRIGATE_NGINXCONF=${FRIGATE_NGINXCONF} \
-		FRIGATE_NGINXDIR=${FRIGATE_NGINXDIR} \
-		FRIGATE_NGINXBIN=${FRIGATE_NGINXBIN} \
 		GO2RTC_CONFIG=${GO2RTC_CONFIG}
 
 MAKE_ENV+=	HOME=${WRKDIR} \
 		npm_config_cache=${WRKDIR}/.npm \
+		npm_config_nodedir=${LOCALBASE} \
 		npm_config_python=${PYTHON_CMD} \
 		npm_config_jobs=${MAKE_JOBS_NUMBER} \
 		npm_config_audit=false \
@@ -108,57 +97,41 @@ MAKE_ENV+=	HOME=${WRKDIR} \
 do-build:
 	# Web UI
 	cd ${WRKSRC}/web && ${SETENV} ${MAKE_ENV} \
-		${LOCALBASE}/bin/npm ci --no-audit --no-fund --dangerously-allow-all-scripts
+		${LOCALBASE}/bin/npm install --no-audit --no-fund \
+		--dangerously-allow-all-scripts
 	cd ${WRKSRC}/web && ${SETENV} ${MAKE_ENV} \
 		${LOCALBASE}/bin/npm run build
 	${MV} ${WRKSRC}/web/dist/BASE_PATH/monacoeditorwork/* ${WRKSRC}/web/dist/assets/
 	${RM} -r ${WRKSRC}/web/dist/BASE_PATH
-	# nginx with the kaltura VOD module for recording playback
-	cd ${WRKDIR}/nginx-${NGINX_VERSION} && ./configure \
-		--prefix=${WRKDIR}/nginx-prefix \
-		--with-file-aio \
-		--with-http_sub_module \
-		--with-http_ssl_module \
-		--with-http_v2_module \
-		--with-http_auth_request_module \
-		--with-http_realip_module \
-		--with-threads \
-		--add-module=${WRKDIR}/ngx_devel_kit-${NGX_DEVEL_KIT_VERSION} \
-		--add-module=${WRKDIR}/set-misc-nginx-module-${SET_MISC_MODULE_VERSION} \
-		--add-module=${WRKDIR}/nginx-vod-module-${NGINX_VOD_MODULE_VERSION} \
-		--with-cc-opt="-O3 -Wno-error=implicit-fallthrough"
-	cd ${WRKDIR}/nginx-${NGINX_VERSION} && ${MAKE_PROGRAM}
 
 do-install:
 	# Python package
-	${MKDIR} ${STAGEDIR}${LOCALBASE}/lib/python${PYTHON_VER}/site-packages
-	cd ${WRKSRC} && ${COPYTREE_SCRIPT} frigate \
-		${STAGEDIR}${LOCALBASE}/lib/python${PYTHON_VER}/site-packages/frigate
+	${MKDIR} ${STAGEDIR}${PYTHON_SITELIBDIR}
+	cd ${WRKSRC} && ${COPYTREE_SHARE} frigate ${STAGEDIR}${PYTHON_SITELIBDIR}
 	# Migrations directory, frigate expects it in the install dir
 	${MKDIR} ${STAGEDIR}/opt/frigate
-	cd ${WRKSRC} && ${COPYTREE_DATA} migrations ${STAGEDIR}/opt/frigate/migrations
+	cd ${WRKSRC} && ${COPYTREE_SHARE} migrations ${STAGEDIR}/opt/frigate
 	# Web UI
-	cd ${WRKSRC}/web && ${COPYTREE_DATA} dist ${STAGEDIR}${FRIGATE_WEBROOT}
-	# nginx
-	${MKDIR} ${STAGEDIR}${FRIGATE_NGINXBIN:H}
-	${INSTALL_PROGRAM} ${WRKDIR}/nginx-${NGINX_VERSION}/objs/nginx ${STAGEDIR}${FRIGATE_NGINXBIN}
-	${MKDIR} ${STAGEDIR}${FRIGATE_NGINXDIR}
-	${INSTALL_DATA} ${WRKDIR}/nginx-${NGINX_VERSION}/conf/mime.types ${STAGEDIR}${FRIGATE_NGINXDIR}/mime.types
-	${INSTALL_DATA} ${FILESDIR}/nginx.conf ${STAGEDIR}${FRIGATE_NGINXCONF}
-	${INSTALL_DATA} ${FILESDIR}/nginx-auth_request.conf ${STAGEDIR}${FRIGATE_NGINXDIR}/auth_request.conf
-	${INSTALL_DATA} ${FILESDIR}/nginx-auth_location.conf ${STAGEDIR}${FRIGATE_NGINXDIR}/auth_location.conf
-	${INSTALL_DATA} ${FILESDIR}/nginx-proxy.conf ${STAGEDIR}${FRIGATE_NGINXDIR}/proxy.conf
-	${INSTALL_DATA} ${FILESDIR}/nginx-proxy_trusted_headers.conf ${STAGEDIR}${FRIGATE_NGINXDIR}/proxy_trusted_headers.conf
+	${MKDIR} ${STAGEDIR}${FRIGATE_WEBROOT}
+	cd ${WRKSRC}/web/dist && ${COPYTREE_SHARE} . ${STAGEDIR}${FRIGATE_WEBROOT}
 	# go2rtc config generator
 	${INSTALL_SCRIPT} ${FILESDIR}/frigate-go2rtc-config ${STAGEDIR}${LOCALBASE}/sbin/frigate-go2rtc-config
 	# Sample config
 	${MKDIR} ${STAGEDIR}/config
 	${INSTALL_DATA} ${FILESDIR}/config.yml.sample ${STAGEDIR}/config/config.yml.sample
-	${STRIP_CMD} ${STAGEDIR}${FRIGATE_NGINXBIN}
 
 post-install:
-	${FIND} ${STAGEDIR}/opt ${STAGEDIR}${FRIGATE_WEBROOT} \
-		${STAGEDIR}${LOCALBASE}/lib/python${PYTHON_VER}/site-packages/frigate \
-		-not -type d | ${SORT} | ${SED} -e 's#^${STAGEDIR}/##' >> ${TMPPLIST}
+	@cd ${STAGEDIR} && ${FIND} opt/frigate -mindepth 1 -type d | ${SORT} -r | \
+		${SED} -e 's#^#@dir /#' >> ${TMPPLIST}
+	@cd ${STAGEDIR} && ${FIND} opt/frigate -not -type d | ${SORT} | \
+		${SED} -e 's#^#/#' >> ${TMPPLIST}
+	@cd ${STAGEDIR}${PREFIX} && ${FIND} lib/python${PYTHON_VER}/site-packages/frigate -type d | \
+		${SORT} -r | ${SED} -e 's#^#@dir #' >> ${TMPPLIST}
+	@cd ${STAGEDIR}${PREFIX} && ${FIND} lib/python${PYTHON_VER}/site-packages/frigate -not -type d | \
+		${SORT} >> ${TMPPLIST}
+	@cd ${STAGEDIR}${PREFIX} && ${FIND} share/frigate/web -type d | \
+		${SORT} -r | ${SED} -e 's#^#@dir #' >> ${TMPPLIST}
+	@cd ${STAGEDIR}${PREFIX} && ${FIND} share/frigate/web -not -type d | \
+		${SORT} >> ${TMPPLIST}
 
 .include <bsd.port.mk>

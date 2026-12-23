@@ -1,5 +1,5 @@
---- a/data_processing/real_time/whisper_online.py
-+++ b/data_processing/real_time/whisper_online.py
+--- a/frigate/data_processing/real_time/whisper_online.py
++++ b/frigate/data_processing/real_time/whisper_online.py
 @@ -8,13 +8,13 @@
  from functools import lru_cache
  

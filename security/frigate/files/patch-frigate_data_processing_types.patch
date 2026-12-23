@@ -1,5 +1,5 @@
---- a/data_processing/types.py
-+++ b/data_processing/types.py
+--- a/frigate/data_processing/types.py
++++ b/frigate/data_processing/types.py
 @@ -3,12 +3,18 @@
  from __future__ import annotations
  

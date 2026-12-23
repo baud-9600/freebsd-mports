@@ -2,8 +2,8 @@
 # REQUIRE: LOGIN DAEMON NETWORKING
 # KEYWORD: shutdown
 
-# Starts the frigate stack: the bundled nginx (web UI, VOD, API proxy),
-# go2rtc (stream restreaming) and the frigate python app.
+# Starts the frigate stack: go2rtc (stream restreaming) and the frigate
+# python app. The web UI and API proxy live in the nginx jail.
 
 . /etc/rc.subr
 
@@ -18,13 +18,10 @@ load_rc_config ${name}
 : ${frigate_log_dir:=/var/log}
 : ${frigate_config:=/config/config.yml}
 
-nginx_bin=%%FRIGATE_NGINXBIN%%
-nginx_conf=%%FRIGATE_NGINXCONF%%
 go2rtc_config=%%GO2RTC_CONFIG%%
 
 pidfile="/var/run/${name}.pid"
 go2rtc_pidfile="/var/run/go2rtc-frigate.pid"
-nginx_pidfile="/var/run/frigate-nginx.pid"
 logfile="${frigate_log_dir}/${name}.log"
 
 required_files="${frigate_config}"
@@ -32,12 +29,6 @@ required_files="${frigate_config}"
 # frigate uses the system ffmpeg and needs its libavformat version to
 # decide which protocols are supported
 libavformat_major=$(ffmpeg -version 2>/dev/null | grep -m1 -oE "libavformat [0-9]+" | awk '{print $2}')
-
-frigate_startnginx()
-{
-	/usr/sbin/daemon -u ${frigate_user} -f -p ${nginx_pidfile} \
-		-o ${frigate_log_dir}/frigate-nginx.log ${nginx_bin} -c ${nginx_conf}
-}
 
 frigate_startgo2rtc()
 {
@@ -58,7 +49,6 @@ frigate_startapp()
 
 do_start()
 {
-	frigate_startnginx
 	frigate_startgo2rtc
 	frigate_startapp
 }
@@ -67,7 +57,6 @@ do_stop()
 {
 	[ -f ${pidfile} ] && kill -TERM $(cat ${pidfile}) && rm ${pidfile}
 	[ -f ${go2rtc_pidfile} ] && kill -TERM $(cat ${go2rtc_pidfile}) && rm ${go2rtc_pidfile}
-	[ -f ${nginx_pidfile} ] && kill -TERM $(cat ${nginx_pidfile}) && rm ${nginx_pidfile}
 }
 
 do_status()

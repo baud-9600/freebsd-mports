@@ -1,0 +1,33 @@
+--- a/frigate/api/fastapi_app.py
++++ b/frigate/api/fastapi_app.py
+@@ -1,6 +1,8 @@
+ import asyncio
+ import logging
+ import re
++import os
++from pathlib import Path
+ 
+ from fastapi import Depends, FastAPI, Request
+ from fastapi.responses import JSONResponse
+@@ -188,5 +188,20 @@
+         app.jwt_token = OctKey.import_key(key_bytes)
+     else:
+         app.jwt_token = None
+ 
+-    return app
++    # Serve the prebuilt web UI. The FreeBSD port installs it under
++    # /usr/local/share/frigate/web and runs frigate without the bundled
++    # nginx, so the app serves the UI and falls back to index.html for
++    # client-side routes; every API route above keeps precedence.
++    web_dir = Path(os.environ.get("FRIGATE_WEB_DIR", "/usr/local/share/frigate/web")).resolve()
++    if web_dir.is_dir():
++        from fastapi.responses import FileResponse
++
++        @app.get("/{full_path:path}", include_in_schema=False)
++        async def serve_web_ui(full_path: str):
++            candidate = (web_dir / full_path).resolve()
++            if full_path and candidate.is_file() and candidate.is_relative_to(web_dir):
++                return FileResponse(candidate)
++            return FileResponse(web_dir / "index.html")
++
++    return app

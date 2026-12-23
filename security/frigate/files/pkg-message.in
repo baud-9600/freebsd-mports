@@ -3,9 +3,8 @@ $FreeBSD$
 
 Frigate was installed:
 
- - web UI, VOD and API proxy: nginx on port 8090
- - go2rtc stream restreaming: port 1984
- - frigate API: 127.0.0.1:5001
+ - go2rtc stream restreaming on port 1984
+ - frigate app (web UI, API and stream proxy) on port 5000
 
 To set it up:
 
@@ -20,7 +19,8 @@ To set it up:
       sysrc frigate_enable=YES
       service frigate start
 
-The web UI is at http://<host>:8090/.
+The web UI and API are served by the nginx jail
+(https://frigate.asdfghasdfgh.de), which proxies to this host.
 
 Audio transcription needs sherpa-onnx and ctranslate2, which are not
 packaged for FreeBSD. The frigate source is patched to import them

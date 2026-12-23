@@ -1,6 +1,6 @@
---- a/data_processing/common/audio_transcription/model.py
-+++ b/data_processing/common/audio_transcription/model.py
-@@ -3,10 +3,8 @@
+--- a/frigate/data_processing/common/audio_transcription/model.py
++++ b/frigate/data_processing/common/audio_transcription/model.py
+@@ -3,8 +3,6 @@
  import logging
  import os
  

@@ -5,13 +5,6 @@ config/config.yml.sample
 @dir(frigate,frigate,0750) media/frigate/recordings
 @dir(frigate,frigate,0750) tmp/cache
 etc/rc.d/frigate
-etc/frigate/nginx/auth_location.conf
-etc/frigate/nginx/auth_request.conf
-etc/frigate/nginx/mime.types
-etc/frigate/nginx/nginx.conf
-etc/frigate/nginx/proxy.conf
-etc/frigate/nginx/proxy_trusted_headers.conf
-frigate/nginx/sbin/nginx
 sbin/frigate-go2rtc-config
 @dir share/frigate
 @dir share/frigate/web

@@ -23,7 +23,7 @@ FreeBSD ports and ports overlay used by jails on `srv01`.
 | `net-p2p/slskd` | 0.26.2_1 | .NET 10, self-contained single-file build; fixed rc.d script |
 | `net-mgmt/smartctl_exporter` | 0.15.0_4 | overlay fix: register SCSI endurance and verify metric descriptors (upstream PR #397) |
 | `net/py-onvif-zeep` | 4.0.2 | async ONVIF client (frigate) |
-| `security/frigate` | 0.18.4 | NVR with realtime local object detection; native install, bundled nginx with the kaltura VOD module and prebuilt web UI |
+| `security/frigate` | 0.18.4 | NVR with realtime local object detection; native install, prebuilt web UI, go2rtc restreamer; the web UI and API proxy live in the nginx jail |
 | `security/py-http-ece` | 1.2.3 | encrypted content encoding for Web Push (frigate) |
 | `security/py-vapid` | 1.9.2 | VAPID keys and JWT for Web Push (frigate) |
 | `security/py-webpush` | 2.0.3 | Web Push client (frigate) |
@@ -201,12 +201,10 @@ platform-specific.
 `security/frigate` installs Frigate 0.18 natively, without Docker:
 
 - the python package lands in the python3.12 site-packages,
-- the web UI is built with `www/node24` and served by a bundled nginx on port
-  8090; that nginx is built from source with the kaltura VOD module, because
-  the main-tree `www/nginx` does not provide it and recording playback needs
-  it,
-- `multimedia/go2rtc` (1.9.14) restreams camera streams on 127.0.0.1:1984,
-- one rc script (`service frigate`) manages all three processes.
+- the web UI is built with `www/node24` and served by the nginx jail, which
+  proxies `frigate.asdfghasdfgh.de` to this host,
+- `multimedia/go2rtc` (1.9.14) restreams camera streams on port 1984,
+- one rc script (`service frigate`) manages go2rtc and the frigate app.
 
 Layout: config in `/config` (sample at `/config/config.yml.sample`),
 recordings and clips in `/media/frigate`, web UI in
