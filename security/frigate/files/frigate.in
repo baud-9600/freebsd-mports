@@ -32,11 +32,11 @@ libavformat_major=$(ffmpeg -version 2>/dev/null | grep -m1 -oE "libavformat [0-9
 
 frigate_startgo2rtc()
 {
-	# regenerate the go2rtc config from the frigate config
-	/usr/sbin/daemon -u ${frigate_user} -f \
-		/usr/local/sbin/frigate-go2rtc-config || true
+	# regenerate the go2rtc config synchronously so go2rtc sees it at start
+	CONFIG_FILE=${frigate_config} /usr/bin/su -m ${frigate_user} -c \
+		"%%LOCALBASE%%/sbin/frigate-go2rtc-config" || true
 	/usr/sbin/daemon -u ${frigate_user} -f -p ${go2rtc_pidfile} \
-		-o ${frigate_log_dir}/go2rtc.log /usr/local/bin/go2rtc \
+		-o ${frigate_log_dir}/go2rtc.log %%LOCALBASE%%/bin/go2rtc \
 		-listen 1984 -config ${go2rtc_config}
 }
 

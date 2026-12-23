@@ -1,10 +1,9 @@
-@dir(frigate,frigate,0750) config
-config/config.yml.sample
-@dir(frigate,frigate,0750) media/frigate
-@dir(frigate,frigate,0750) media/frigate/clips
-@dir(frigate,frigate,0750) media/frigate/recordings
-@dir(frigate,frigate,0750) tmp/cache
+@dir(frigate,frigate,0750) /config
+/config/config.yml.sample
+@dir(frigate,frigate,0750) /media/frigate
+@dir(frigate,frigate,0750) /media/frigate/clips
+@dir(frigate,frigate,0750) /media/frigate/recordings
+@dir(frigate,frigate,0750) /tmp/cache
 etc/rc.d/frigate
 sbin/frigate-go2rtc-config
 @dir share/frigate
-@dir share/frigate/web

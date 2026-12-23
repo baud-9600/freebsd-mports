@@ -12,8 +12,11 @@ To set it up:
       cp /config/config.yml.sample /config/config.yml
     Docs: https://docs.frigate.video/configuration/
 
- 2. Point the genai section at your llama.cpp server if you use one
-    (the sample uses the llama jail on 127.0.0.1:9931).
+ 2. Point the genai section at the llama.cpp router in the llama jail
+    (the sample uses 127.0.0.1:9931 and the Bienenelfe-Mini:Q4_K_M alias;
+    the frigate jail has no direct GPU access). Object detection is
+    disabled in the sample until an ONNX model is placed in
+    /config/model_cache and configured under detectors/model.
 
  3. Enable and start the service:
       sysrc frigate_enable=YES

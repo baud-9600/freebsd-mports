@@ -5,17 +5,23 @@
 
 genai:
   # Points the AI features (object descriptions, review summaries, chat)
-  # at the llama.cpp server running in the "llama" jail (Tesla P100 GPU).
+  # at the llama.cpp router running in the "llama" jail (Tesla P100 GPU).
+  # The model must match an alias in /models/models.ini there.
   llama:
     provider: llamacpp
     base_url: http://127.0.0.1:9931
-    model: <model-alias>
+    model: Bienenelfe-Mini:Q4_K_M
     roles: [descriptions, chat]
 
-detectors:
-  # CPU object detection via onnxruntime. There is no CUDA build of
-  # onnxruntime for FreeBSD, so GPU detection is not available.
-  onnx: {}
+detectors: {}
+  # Object detection runs on the CPU through onnxruntime; there is no CUDA
+  # build of onnxruntime for FreeBSD and the frigate jail has no GPU access.
+  # Add an ONNX model under /config/model_cache and configure it here, e.g.:
+  # onnx:
+  #   type: onnx
+  # model:
+  #   path: /config/model_cache/yolo.onnx
+  #   labelmap_path: /config/model_cache/coco-80.txt
 
 cameras: {}
 
