@@ -20,6 +20,7 @@ USE_RC_SUBR=	frigate
 USERS=		frigate
 GROUPS=		frigate
 PLIST=		${FILESDIR}/pkg-plist
+PATCH_STRIP=	-p1
 
 FRIGATE_WEBROOT=	${PREFIX}/share/frigate/web
 GO2RTC_CONFIG=	/config/go2rtc.yml
