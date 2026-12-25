@@ -19,7 +19,7 @@ NO_ARCH=	yes
 
 do-install:
 	${MKDIR} ${STAGEDIR}${PYTHON_SITELIBDIR}
-	cd ${WRKSRC} && ${COPYTREE_DATA} filterpy ${STAGEDIR}${PYTHON_SITELIBDIR}/filterpy
+	cd ${WRKSRC}/filterpy && ${COPYTREE_SHARE} . ${STAGEDIR}${PYTHON_SITELIBDIR}/filterpy
 
 post-install:
 	${FIND} ${STAGEDIR}${PYTHON_SITELIBDIR} -not -type d | ${SORT} | \

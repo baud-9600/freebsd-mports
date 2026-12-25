@@ -24,7 +24,7 @@ RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}aiohttp>0:www/py-aiohttp@${PY_FLAVOR} \
 
 do-install:
 	${MKDIR} ${STAGEDIR}${PYTHON_SITELIBDIR}
-	cd ${WRKSRC} && ${COPYTREE_DATA} onvif_zeep_async ${STAGEDIR}${PYTHON_SITELIBDIR}/onvif_zeep_async
+	cd ${WRKSRC}/onvif_zeep_async && ${COPYTREE_SHARE} . ${STAGEDIR}${PYTHON_SITELIBDIR}/onvif_zeep_async
 
 post-install:
 	${FIND} ${STAGEDIR}${PYTHON_SITELIBDIR} -not -type d | ${SORT} | \

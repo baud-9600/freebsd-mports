@@ -20,7 +20,7 @@ NO_ARCH=	yes
 
 do-install:
 	${MKDIR} ${STAGEDIR}${PYTHON_SITELIBDIR}
-	cd ${WRKSRC} && ${COPYTREE_DATA} peewee ${STAGEDIR}${PYTHON_SITELIBDIR}/peewee
+	cd ${WRKSRC}/peewee && ${COPYTREE_SHARE} . ${STAGEDIR}${PYTHON_SITELIBDIR}/peewee
 
 post-install:
 	${FIND} ${STAGEDIR}${PYTHON_SITELIBDIR} -not -type d | ${SORT} | \

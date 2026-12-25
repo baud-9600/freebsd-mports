@@ -23,7 +23,7 @@ RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}filterpy>=1.4.5,<2:devel/py-filterpy@${PY_FL
 
 do-install:
 	${MKDIR} ${STAGEDIR}${PYTHON_SITELIBDIR}
-	cd ${WRKSRC} && ${COPYTREE_DATA} norfair ${STAGEDIR}${PYTHON_SITELIBDIR}/norfair
+	cd ${WRKSRC}/norfair && ${COPYTREE_SHARE} . ${STAGEDIR}${PYTHON_SITELIBDIR}/norfair
 
 post-install:
 	${FIND} ${STAGEDIR}${PYTHON_SITELIBDIR} -not -type d | ${SORT} | \

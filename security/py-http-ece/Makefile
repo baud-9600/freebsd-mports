@@ -22,7 +22,7 @@ CHECKSUM=	sha256 c8189e4452769d3fd25f4bbaeeeb13338f64ee6fc1188bb8cd8a992a3c69acd
 
 do-install:
 	${MKDIR} ${STAGEDIR}${PYTHON_SITELIBDIR}
-	cd ${WRKSRC} && ${COPYTREE_DATA} http_ece ${STAGEDIR}${PYTHON_SITELIBDIR}/http_ece
+	cd ${WRKSRC}/http_ece && ${COPYTREE_SHARE} . ${STAGEDIR}${PYTHON_SITELIBDIR}/http_ece
 
 post-install:
 	${FIND} ${STAGEDIR}${PYTHON_SITELIBDIR} -not -type d | ${SORT} | \

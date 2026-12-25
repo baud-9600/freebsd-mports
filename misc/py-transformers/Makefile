@@ -34,7 +34,7 @@ RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}filelock>0:sysutils/py-filelock@${PY_FLAVOR}
 
 do-install:
 	${MKDIR} ${STAGEDIR}${PYTHON_SITELIBDIR}
-	cd ${WRKSRC} && ${COPYTREE_DATA} transformers ${STAGEDIR}${PYTHON_SITELIBDIR}/transformers
+	cd ${WRKSRC}/transformers && ${COPYTREE_SHARE} . ${STAGEDIR}${PYTHON_SITELIBDIR}/transformers
 
 post-install:
 	${FIND} ${STAGEDIR}${PYTHON_SITELIBDIR} -not -type d | ${SORT} | \

@@ -18,7 +18,7 @@ NO_ARCH=	yes
 
 do-install:
 	${MKDIR} ${STAGEDIR}${PYTHON_SITELIBDIR}
-	cd ${WRKSRC} && ${COPYTREE_DATA} ws4py ${STAGEDIR}${PYTHON_SITELIBDIR}/ws4py
+	cd ${WRKSRC}/ws4py && ${COPYTREE_SHARE} . ${STAGEDIR}${PYTHON_SITELIBDIR}/ws4py
 
 post-install:
 	${FIND} ${STAGEDIR}${PYTHON_SITELIBDIR} -not -type d | ${SORT} | \

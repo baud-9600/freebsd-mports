@@ -25,7 +25,7 @@ RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}aiohttp>0:www/py-aiohttp@${PY_FLAVOR} \
 
 do-install:
 	${MKDIR} ${STAGEDIR}${PYTHON_SITELIBDIR}
-	cd ${WRKSRC} && ${COPYTREE_DATA} pywebpush ${STAGEDIR}${PYTHON_SITELIBDIR}/pywebpush
+	cd ${WRKSRC}/pywebpush && ${COPYTREE_SHARE} . ${STAGEDIR}${PYTHON_SITELIBDIR}/pywebpush
 
 post-install:
 	${FIND} ${STAGEDIR}${PYTHON_SITELIBDIR} -not -type d | ${SORT} | \

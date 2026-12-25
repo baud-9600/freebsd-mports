@@ -21,7 +21,7 @@ RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}click>0:devel/py-click@${PY_FLAVOR} \
 
 do-install:
 	${MKDIR} ${STAGEDIR}${PYTHON_SITELIBDIR}
-	cd ${WRKSRC} && ${COPYTREE_DATA} peewee_migrate ${STAGEDIR}${PYTHON_SITELIBDIR}/peewee_migrate
+	cd ${WRKSRC}/peewee_migrate && ${COPYTREE_SHARE} . ${STAGEDIR}${PYTHON_SITELIBDIR}/peewee_migrate
 
 post-install:
 	${FIND} ${STAGEDIR}${PYTHON_SITELIBDIR} -not -type d | ${SORT} | \

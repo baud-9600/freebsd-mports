@@ -18,7 +18,7 @@ NO_ARCH=	yes
 
 do-install:
 	${MKDIR} ${STAGEDIR}${PYTHON_SITELIBDIR}
-	cd ${WRKSRC} && ${COPYTREE_DATA} titlecase ${STAGEDIR}${PYTHON_SITELIBDIR}/titlecase
+	cd ${WRKSRC}/titlecase && ${COPYTREE_SHARE} . ${STAGEDIR}${PYTHON_SITELIBDIR}/titlecase
 
 post-install:
 	${FIND} ${STAGEDIR}${PYTHON_SITELIBDIR} -not -type d | ${SORT} | \

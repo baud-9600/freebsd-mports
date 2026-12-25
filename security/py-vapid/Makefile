@@ -22,7 +22,7 @@ CHECKSUM=	sha256 3c8973b6cf8384ad0c9ae64d6270ccc480e0b92c702d8f5ea2cc03e6b51247f
 
 do-install:
 	${MKDIR} ${STAGEDIR}${PYTHON_SITELIBDIR}
-	cd ${WRKSRC} && ${COPYTREE_DATA} py_vapid ${STAGEDIR}${PYTHON_SITELIBDIR}/py_vapid
+	cd ${WRKSRC}/py_vapid && ${COPYTREE_SHARE} . ${STAGEDIR}${PYTHON_SITELIBDIR}/py_vapid
 
 post-install:
 	${FIND} ${STAGEDIR}${PYTHON_SITELIBDIR} -not -type d | ${SORT} | \
