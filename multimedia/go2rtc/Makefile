@@ -14,4 +14,6 @@ USES=		go:modules
 GO_MODULE=	github.com/alexxit/go2rtc
 GO_TARGET=	.
 
+PLIST_FILES=	bin/go2rtc
+
 .include <bsd.port.mk>
