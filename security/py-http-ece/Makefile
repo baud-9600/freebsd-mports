@@ -2,7 +2,7 @@ PORTNAME=	http-ece
 DISTVERSION=	1.2.3
 CATEGORIES=	security python
 MASTER_SITES=	PYPI
-DISTNAME=	http-ece-${DISTVERSION}
+DISTNAME=	http_ece-${DISTVERSION}
 PKGNAMEPREFIX=	${PYTHON_PKGNAMEPREFIX}
 
 MAINTAINER=	mk@asdfghasdfgh.de
@@ -17,6 +17,8 @@ NO_BUILD=	yes
 NO_ARCH=	yes
 
 RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}cryptography>0:security/py-cryptography@${PY_FLAVOR}
+
+CHECKSUM=	sha256 c8189e4452769d3fd25f4bbaeeeb13338f64ee6fc1188bb8cd8a992a3c69acdd
 
 do-install:
 	${MKDIR} ${STAGEDIR}${PYTHON_SITELIBDIR}
