@@ -9,7 +9,7 @@ MAINTAINER=	mk@asdfghasdfgh.de
 COMMENT=	Web Push notifications client library
 WWW=		https://github.com/web-push-libs/pywebpush
 
-LICENSE=	MIT
+LICENSE=	MPL2
 
 USES=		python
 USE_PYTHON=	flavors
