@@ -9,7 +9,7 @@ MAINTAINER=	mk@asdfghasdfgh.de
 COMMENT=	VAPID key pair and JWT generation for Web Push
 WWW=		https://github.com/web-push-libs/vapid
 
-LICENSE=	MPL2
+LICENSE=	MPL20
 
 USES=		python
 USE_PYTHON=	flavors
