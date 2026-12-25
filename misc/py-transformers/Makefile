@@ -1,7 +1,7 @@
 PORTNAME=	transformers
 DISTVERSION=	4.45.2
 CATEGORIES=	misc python
-MASTER_SITES=	PYPI
+MASTER_SITES=	https://files.pythonhosted.org/packages/4b/4c/3862b2dd6cdf83b187897bd351da0f7fb74d0df642b03c6f5d06353a3ca0/
 DISTNAME=	transformers-${DISTVERSION}
 PKGNAMEPREFIX=	${PYTHON_PKGNAMEPREFIX}
 
@@ -32,9 +32,11 @@ RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}filelock>0:sysutils/py-filelock@${PY_FLAVOR}
 		${PYTHON_PKGNAMEPREFIX}tokenizers>0:textproc/py-tokenizers@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}tqdm>0:misc/py-tqdm@${PY_FLAVOR}
 
+CHECKSUM=	sha256 72bc390f6b203892561f05f86bbfaa0e234aab8e927a83e62b9d92ea7e3ae101
+
 do-install:
 	${MKDIR} ${STAGEDIR}${PYTHON_SITELIBDIR}
-	cd ${WRKSRC}/transformers && ${COPYTREE_SHARE} . ${STAGEDIR}${PYTHON_SITELIBDIR}/transformers
+	cd ${WRKSRC}/src/transformers && ${COPYTREE_SHARE} . ${STAGEDIR}${PYTHON_SITELIBDIR}/transformers
 
 post-install:
 	${FIND} ${STAGEDIR}${PYTHON_SITELIBDIR} -not -type d | ${SORT} | \

@@ -1,7 +1,7 @@
 PORTNAME=	webpush
 DISTVERSION=	2.0.3
 CATEGORIES=	security python
-MASTER_SITES=	PYPI
+MASTER_SITES=	https://files.pythonhosted.org/packages/41/ca/6e669bf676916d66c8c7adedc291e9a9758650f9d85ec040fda13e3c82f4/
 DISTNAME=	pywebpush-${DISTVERSION}
 PKGNAMEPREFIX=	${PYTHON_PKGNAMEPREFIX}
 
@@ -22,6 +22,8 @@ RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}aiohttp>0:www/py-aiohttp@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}requests>0:www/py-requests@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}six>0:devel/py-six@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}vapid>=1.7:security/py-vapid@${PY_FLAVOR}
+
+CHECKSUM=	sha256 584878e3c243e873a22db8895505d95715bc796ef74cc1b8fe99f596174161e3
 
 do-install:
 	${MKDIR} ${STAGEDIR}${PYTHON_SITELIBDIR}

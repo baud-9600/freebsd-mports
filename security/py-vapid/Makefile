@@ -1,7 +1,7 @@
 PORTNAME=	vapid
 DISTVERSION=	1.9.2
 CATEGORIES=	security python
-MASTER_SITES=	PYPI
+MASTER_SITES=	https://files.pythonhosted.org/packages/ff/57/5c1c61f27ce01f939443cf3f6c279a295f7ec0327b18a1cbbcfefe0b5456/
 DISTNAME=	py_vapid-${DISTVERSION}
 PKGNAMEPREFIX=	${PYTHON_PKGNAMEPREFIX}
 

@@ -1,7 +1,7 @@
 PORTNAME=	http-ece
 DISTVERSION=	1.2.3
 CATEGORIES=	security python
-MASTER_SITES=	PYPI
+MASTER_SITES=	https://files.pythonhosted.org/packages/91/16/ab7b1c0a1fe8bd96deefdb864de0837506f6618d786af5029c20dc4d1ce7/
 DISTNAME=	http_ece-${DISTVERSION}
 PKGNAMEPREFIX=	${PYTHON_PKGNAMEPREFIX}
 

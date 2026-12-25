@@ -1,19 +1,17 @@
 PORTNAME=	go2rtc
+DISTVERSIONPREFIX=	v
 DISTVERSION=	1.9.14
 CATEGORIES=	multimedia
-USE_GITHUB=	AlexxIT
-GH_PROJECT=	go2rtc
 
 MAINTAINER=	mk@asdfghasdfgh.de
 COMMENT=	Real-time streaming server that converts media to RTSP, WebRTC, MSE, HLS, MP4
 WWW=		https://github.com/AlexxIT/go2rtc
 
 LICENSE=	AGPLv3
+LICENSE_FILE=	${WRKSRC}/LICENSE
 
-USES=		go
-GO_BUILD=	github.com/AlexxIT/go2rtc
-
-do-install:
-	${INSTALL_PROGRAM} ${WRKDIR}/${PORTNAME} ${STAGEDIR}${PREFIX}/bin/${PORTNAME}
+USES=		go:modules
+GO_MODULE=	github.com/alexxit/go2rtc
+GO_TARGET=	.
 
 .include <bsd.port.mk>
