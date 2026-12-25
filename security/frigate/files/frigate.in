@@ -35,28 +35,31 @@ frigate_startgo2rtc()
 	# regenerate the go2rtc config synchronously so go2rtc sees it at start
 	CONFIG_FILE=${frigate_config} /usr/bin/su -m ${frigate_user} -c \
 		"%%LOCALBASE%%/sbin/frigate-go2rtc-config" || true
-	/usr/sbin/daemon -u ${frigate_user} -f -p ${go2rtc_pidfile} \
+	# -x: do not supervise the child, the pidfile is written and the
+	# daemon returns immediately so service start does not block
+	/usr/sbin/daemon -u ${frigate_user} -x -f -p ${go2rtc_pidfile} \
 		-o ${frigate_log_dir}/go2rtc.log %%LOCALBASE%%/bin/go2rtc \
-		-listen 1984 -config ${go2rtc_config}
+		-listen 1984 -config ${go2rtc_config} &
 }
 
 frigate_startapp()
 {
 	# the -c string must reach /bin/sh as a single argument, hence eval
 	frigate_app_cmd="cd /opt/frigate && exec env LIBAVFORMAT_VERSION_MAJOR=${libavformat_major:-59} TOKENIZERS_PARALLELISM=true TRANSFORMERS_NO_ADVISORY_WARNINGS=1 CONFIG_FILE=${frigate_config} ${frigate_python} -u -m frigate"
-	eval "/usr/sbin/daemon -u ${frigate_user} -f -p ${pidfile} -o ${logfile} /bin/sh -c \"${frigate_app_cmd}\""
+	eval "/usr/sbin/daemon -u ${frigate_user} -x -f -p ${pidfile} -o ${logfile} /bin/sh -c \"${frigate_app_cmd}\" &"
 }
 
 do_start()
 {
+	install -d -o ${frigate_user} -g ${frigate_user} ${frigate_log_dir}
 	frigate_startgo2rtc
 	frigate_startapp
 }
 
 do_stop()
 {
-	[ -f ${pidfile} ] && kill -TERM $(cat ${pidfile}) && rm ${pidfile}
-	[ -f ${go2rtc_pidfile} ] && kill -TERM $(cat ${go2rtc_pidfile}) && rm ${go2rtc_pidfile}
+	[ -f ${pidfile} ] && kill -TERM $(cat ${pidfile}) && rm -f ${pidfile}
+	[ -f ${go2rtc_pidfile} ] && kill -TERM $(cat ${go2rtc_pidfile}) && rm -f ${go2rtc_pidfile}
 }
 
 do_status()
