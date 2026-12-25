@@ -1,0 +1,5 @@
+Frigate is an open source NVR (network video recorder) with real-time local
+object detection for IP cameras. It records streams, detects objects on
+video, and exposes a web UI and API.
+
+WWW: https://frigate.video/
