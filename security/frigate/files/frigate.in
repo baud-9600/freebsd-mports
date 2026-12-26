@@ -48,7 +48,7 @@ start_go2rtc() {
     # -x: do not supervise the child, so start does not block
     /usr/sbin/daemon -u ${frigate_user} -x -f -p ${go2rtc_pidfile} \
         -o ${frigate_log_dir}/go2rtc.log %%LOCALBASE%%/bin/go2rtc \
-        -listen 1984 -config ${go2rtc_config}
+        -config ${go2rtc_config}
 }
 
 start_app() {
