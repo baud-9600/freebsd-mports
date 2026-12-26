@@ -23,7 +23,7 @@ from frigate.util.config import (
 from frigate.util.services import (
     apply_go2rtc_ffmpeg_config,
     is_go2rtc_arbitrary_exec_allowed,
-    is_restricted_go2rtc_stream_source,
+    is_restricted_go2rtc_source as is_restricted_go2rtc_stream_source,
 )
 
 OUTPUT_FILE = os.path.join(CONFIG_DIR, "go2rtc.yml")

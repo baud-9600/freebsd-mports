@@ -29,6 +29,9 @@ detectors: {}
 model:
   labelmap_path: /config/labelmap.txt
 
+ffmpeg:
+  path: /usr/local/bin/ffmpeg
+
 cameras: {}
 
 record:
