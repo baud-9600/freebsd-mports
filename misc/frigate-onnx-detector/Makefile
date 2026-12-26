@@ -16,7 +16,8 @@ USE_RC_SUBR=	frigate_detector
 SUB_FILES=	pkg-message
 
 PLIST_FILES=	libexec/frigate-onnx-detector.py \
-		share/frigate-onnx-detector/README
+		share/frigate-onnx-detector/README \
+		share/frigate-onnx-detector/coco-80.txt
 
 do-install:
 	${MKDIR} ${STAGEDIR}${PREFIX}/share/frigate-onnx-detector
@@ -26,5 +27,7 @@ do-install:
 post-install:
 	${INSTALL_DATA} ${FILESDIR}/README \
 		${STAGEDIR}${PREFIX}/share/frigate-onnx-detector/README
+	${INSTALL_DATA} ${FILESDIR}/coco-80.txt \
+		${STAGEDIR}${PREFIX}/share/frigate-onnx-detector/coco-80.txt
 
 .include <bsd.port.mk>

@@ -13,7 +13,7 @@ rcvar=frigate_detector_enable
 load_rc_config $name
 
 : ${frigate_detector_enable:=NO}
-: ${frigate_detector_port:=5555}
+: ${frigate_detector_port:=5556}
 
 pidfile=/var/run/${name}.pid
 logfile=/var/log/${name}.log
@@ -25,7 +25,7 @@ model=${frigate_detector_model:-/catalogue/yolov9t-640.onnx}
 
 command=/usr/sbin/daemon
 procname="${python}"
-command_args="-f -p ${pidfile} -o ${logfile} /usr/bin/env LD_LIBRARY_PATH=${lib} LD_PRELOAD=${preload} FRIGATE_ONNX_MODEL=${model} FRIGATE_ONNX_BIND=tcp://127.0.0.1:${frigate_detector_port} FRIGATE_ONNX_THREADS=2 ${python} ${sidecar}"
+command_args="-f -p ${pidfile} -o ${logfile} /usr/bin/env LD_LIBRARY_PATH=${lib} LD_PRELOAD=${preload} FRIGATE_ONNX_MODEL=${model} FRIGATE_ONNX_LABELS=/catalogue/coco-80.txt FRIGATE_ONNX_HOST=127.0.0.1 FRIGATE_ONNX_PORT=${frigate_detector_port} FRIGATE_ONNX_THREADS=2 ${python} ${sidecar}"
 required_files="${sidecar} ${model}"
 
 run_rc_command "$1"

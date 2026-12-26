@@ -7,4 +7,4 @@ Enable and start the service with:
   sysrc frigate_detector_enable=YES
   service frigate_detector start
 
-Configure Frigate with a zmq detector using endpoint tcp://127.0.0.1:5555.
+Configure Frigate with a deepstack detector using api_url http://127.0.0.1:5556/v1/vision/detection.
