@@ -1,6 +1,7 @@
 # FreeBSD ports and ports overlay
 
 [![Open Weights Endorsed](https://kongeskog.github.io/boycott-claude/badges/open-weights-endorsed.svg)](https://kongeskog.github.io/boycott-claude/) [![Built Without Claude](https://kongeskog.github.io/boycott-claude/badges/no-claude.svg)](https://kongeskog.github.io/boycott-claude/)
+
 FreeBSD ports and ports overlay used by jails on `srv01`.
 
 ## Ports in this overlay
