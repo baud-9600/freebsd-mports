@@ -4,6 +4,5 @@
 @dir(frigate,frigate,0750) /media/frigate/clips
 @dir(frigate,frigate,0750) /media/frigate/recordings
 @dir(frigate,frigate,0750) /tmp/cache
-etc/rc.d/frigate
 sbin/frigate-go2rtc-config
 @dir share/frigate

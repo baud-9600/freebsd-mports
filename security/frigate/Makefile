@@ -117,9 +117,11 @@ do-install:
 	cd ${WRKSRC}/web/dist && ${COPYTREE_SHARE} . ${STAGEDIR}${FRIGATE_WEBROOT}
 	# go2rtc config generator
 	${INSTALL_SCRIPT} ${FILESDIR}/frigate-go2rtc-config ${STAGEDIR}${LOCALBASE}/sbin/frigate-go2rtc-config
-	# Sample config
+	# Sample config and runtime directories
 	${MKDIR} ${STAGEDIR}/config
 	${INSTALL_DATA} ${FILESDIR}/config.yml.sample ${STAGEDIR}/config/config.yml.sample
+	${MKDIR} ${STAGEDIR}/media/frigate/clips ${STAGEDIR}/media/frigate/recordings
+	${MKDIR} ${STAGEDIR}/tmp/cache
 
 post-install:
 	@cd ${STAGEDIR} && ${FIND} opt/frigate -mindepth 1 -type d | ${SORT} -r | \
