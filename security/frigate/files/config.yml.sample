@@ -30,7 +30,7 @@ model:
   labelmap_path: /config/labelmap.txt
 
 ffmpeg:
-  path: /usr/local/bin/ffmpeg
+  path: /usr/local
 
 cameras: {}
 
