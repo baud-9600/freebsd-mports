@@ -1,6 +1,6 @@
 PORTNAME=	actualbudget-mk
 DISTVERSION=	26.12.0
-PORTREVISION=	1
+PORTREVISION=	2
 CATEGORIES=	www
 MASTER_SITES=	https://pkg.asdfghasdfgh.de/packages/
 DISTNAME=	sync-server-${DISTVERSION}-mk
