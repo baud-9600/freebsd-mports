@@ -18,6 +18,7 @@ CONFLICTS=	actualbudget-[0-9]*
 
 # better-sqlite3 and bcrypt have no FreeBSD prebuild and compile with node-gyp.
 USES=		compiler:c++17-lang nodejs:24 python:build
+NEED_ROOT=	yes
 USE_RC_SUBR=	actualbudget
 
 BUILD_DEPENDS=	gmake:devel/gmake \
