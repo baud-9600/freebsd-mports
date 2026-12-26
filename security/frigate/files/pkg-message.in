@@ -9,7 +9,7 @@ Frigate was installed:
 To set it up:
 
  1. Copy the sample config and add your cameras:
-      cp /config/config.yml.sample /config/config.yml
+      cp /usr/local/etc/frigate/config.yml.sample /usr/local/etc/frigate/config.yml
     Docs: https://docs.frigate.video/configuration/
 
  2. Point the genai section at the llama.cpp router in the llama jail

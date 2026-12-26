@@ -1,36 +1,36 @@
 # Frigate configuration
 # Docs: https://docs.frigate.video/configuration/
 #
-# Copy to /config/config.yml and add your cameras and object detector.
+# Copy to /usr/local/etc/frigate/config.yml and add your cameras.
 
 version: 0.18-0
 
 genai:
-  # Points the AI features (object descriptions, review summaries, chat)
-  # at the llama.cpp router running in the "llama" jail (Tesla P100 GPU).
-  # The model must match an alias in /models/models.ini there.
+  # Vision-language model served by the llama.cpp router in the llama jail
+  # (Tesla P100). The model must match an alias in
+  # /usr/local/etc/p100-llama/models.ini there.
   llama:
     provider: llamacpp
     base_url: http://127.0.0.1:9931
-    model: Bienenelfe-Mini:Q4_K_M
+    model: Qwen3-VL-8B-Instruct:Q4_K_M
     roles: [descriptions, chat]
 
-detectors: {}
-  # Object detection runs on the CPU through onnxruntime; there is no CUDA
-  # build of onnxruntime for FreeBSD and the frigate jail has no GPU access.
-  # The labelmap is installed at /config/labelmap.txt. Add an ONNX model
-  # under /config/model_cache and configure it here, e.g.:
-  # onnx:
-  #   type: onnx
-  # model:
-  #   path: /config/model_cache/yolo.onnx
-  #   labelmap_path: /config/labelmap.txt
+detectors:
+  # ONNX Runtime CUDA sidecar in the llama jail (DeepStack-compatible API).
+  cuda_onnx:
+    type: deepstack
+    api_url: http://127.0.0.1:5556/v1/vision/detection
+    api_timeout: 2.0
 
 model:
-  labelmap_path: /config/labelmap.txt
-
-ffmpeg:
-  path: /usr/local
+  model_type: yolo-generic
+  width: 640
+  height: 640
+  input_tensor: nhwc
+  input_dtype: int
+  input_pixel_format: rgb
+  path: /usr/local/etc/frigate/models/yolov9t-640.onnx
+  labelmap_path: /usr/local/etc/frigate/labelmap.txt
 
 cameras: {}
 
@@ -50,3 +50,6 @@ mqtt:
 
 go2rtc: {}
   # Streams are generated from the cameras section by frigate on each start.
+
+ffmpeg:
+  path: /usr/local

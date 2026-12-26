@@ -13,7 +13,7 @@ from typing import Any
 from ruamel.yaml import YAML
 
 from frigate.config.env import substitute_frigate_vars
-from frigate.const import BIRDSEYE_PIPE, CONFIG_DIR
+from frigate.const import BIRDSEYE_PIPE
 from frigate.ffmpeg_presets import parse_preset_hardware_acceleration_encode
 from frigate.util.config import (
     find_config_file,
@@ -26,7 +26,7 @@ from frigate.util.services import (
     is_restricted_go2rtc_source as is_restricted_go2rtc_stream_source,
 )
 
-OUTPUT_FILE = os.path.join(CONFIG_DIR, "go2rtc.yml")
+OUTPUT_FILE = os.environ.get("GO2RTC_CONFIG", "/usr/local/etc/frigate/go2rtc.yml")
 
 yaml = YAML()
 

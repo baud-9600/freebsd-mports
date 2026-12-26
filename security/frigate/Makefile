@@ -23,7 +23,7 @@ PLIST=		${FILESDIR}/pkg-plist
 PATCH_STRIP=	-p1
 
 FRIGATE_WEBROOT=	${PREFIX}/share/frigate/web
-GO2RTC_CONFIG=	/config/go2rtc.yml
+GO2RTC_CONFIG=	${PREFIX}/etc/frigate/go2rtc.yml
 
 
 # The web build needs node and npm.
@@ -118,10 +118,10 @@ do-install:
 	cd ${WRKSRC}/web/dist && ${COPYTREE_SHARE} . ${STAGEDIR}${FRIGATE_WEBROOT}
 	# go2rtc config generator
 	${INSTALL_SCRIPT} ${FILESDIR}/frigate-go2rtc-config ${STAGEDIR}${LOCALBASE}/sbin/frigate-go2rtc-config
-	# Sample config and runtime directories
-	${MKDIR} ${STAGEDIR}/config
-	${INSTALL_DATA} ${FILESDIR}/config.yml.sample ${STAGEDIR}/config/config.yml.sample
-	${INSTALL_DATA} ${FILESDIR}/labelmap.txt ${STAGEDIR}/config/labelmap.txt
+	# Sample config, labelmap and runtime directories
+	${MKDIR} ${STAGEDIR}${PREFIX}/etc/frigate/models
+	${INSTALL_DATA} ${FILESDIR}/config.yml.sample ${STAGEDIR}${PREFIX}/etc/frigate/config.yml.sample
+	${INSTALL_DATA} ${FILESDIR}/labelmap.txt ${STAGEDIR}${PREFIX}/etc/frigate/labelmap.txt
 	${MKDIR} ${STAGEDIR}/media/frigate/clips ${STAGEDIR}/media/frigate/recordings
 	${MKDIR} ${STAGEDIR}/tmp/cache
 

@@ -18,7 +18,7 @@ rcvar=frigate_enable
 : ${frigate_user:=frigate}
 : ${frigate_python:=%%LOCALBASE%%/bin/python3.12}
 : ${frigate_log_dir:=/var/log}
-: ${frigate_config:=/config/config.yml}
+: ${frigate_config:=/usr/local/etc/frigate/config.yml}
 
 go2rtc_config=%%GO2RTC_CONFIG%%
 pidfile=/var/run/${name}.pid
@@ -43,8 +43,8 @@ running() {
 
 start_go2rtc() {
     # regenerate the go2rtc config synchronously so go2rtc sees it at start
-    CONFIG_FILE=${frigate_config} /usr/bin/su -m ${frigate_user} -c \
-        "%%LOCALBASE%%/sbin/frigate-go2rtc-config" || true
+    CONFIG_FILE=${frigate_config} GO2RTC_CONFIG=${go2rtc_config} /usr/bin/su -m ${frigate_user} -c \
+        "CONFIG_FILE=${frigate_config} GO2RTC_CONFIG=${go2rtc_config} %%LOCALBASE%%/sbin/frigate-go2rtc-config" || true
     # -x: do not supervise the child, so start does not block
     /usr/sbin/daemon -u ${frigate_user} -x -f -p ${go2rtc_pidfile} \
         -o ${frigate_log_dir}/go2rtc.log %%LOCALBASE%%/bin/go2rtc \
