@@ -19,6 +19,7 @@ rcvar=frigate_enable
 : ${frigate_python:=%%LOCALBASE%%/bin/python3.12}
 : ${frigate_log_dir:=/var/log}
 : ${frigate_config:=/usr/local/etc/frigate/config.yml}
+: ${frigate_http_host:=10.10.10.99}
 
 go2rtc_config=%%GO2RTC_CONFIG%%
 pidfile=/var/run/${name}.pid
@@ -55,6 +56,7 @@ start_app() {
     /usr/sbin/daemon -u ${frigate_user} -x -f -p ${pidfile} -o ${logfile} \
         env LIBAVFORMAT_VERSION_MAJOR=${libavformat_major:-59} \
         TOKENIZERS_PARALLELISM=true TRANSFORMERS_NO_ADVISORY_WARNINGS=1 \
+        FRIGATE_HTTP_HOST=${frigate_http_host} \
         CONFIG_FILE=${frigate_config} \
         /bin/sh -c "cd /opt/frigate && exec %%LOCALBASE%%/bin/python3.12 -u -m frigate"
 }
