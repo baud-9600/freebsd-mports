@@ -1,0 +1,31 @@
+#!/bin/sh
+# PROVIDE: frigate_detector
+# REQUIRE: NETWORKING
+# KEYWORD: shutdown
+#
+# CUDA ONNX Runtime ZMQ detector sidecar for Frigate, run through the Linux
+# compatibility layer in the llama jail.
+
+. /etc/rc.subr
+
+name=frigate_detector
+rcvar=frigate_detector_enable
+load_rc_config $name
+
+: ${frigate_detector_enable:=NO}
+: ${frigate_detector_port:=5555}
+
+pidfile=/var/run/${name}.pid
+logfile=/var/log/${name}.log
+python=/compat/linux/usr/bin/python3
+sidecar=%%PREFIX%%/libexec/frigate-onnx-detector.py
+lib=/compat/linux/usr/local/lib/python3.9/site-packages/nvidia/cudnn/lib:/compat/linux/usr/local/lib/python3.9/site-packages/nvidia/cublas/lib:/compat/linux/usr/local/cuda-12.6/lib64:/compat/linux/usr/lib64
+preload=/compat/linux/root/dummy-uvm.so
+model=${frigate_detector_model:-/catalogue/yolov9t-640.onnx}
+
+command=/usr/sbin/daemon
+procname="${python}"
+command_args="-f -p ${pidfile} -o ${logfile} /usr/bin/env LD_LIBRARY_PATH=${lib} LD_PRELOAD=${preload} FRIGATE_ONNX_MODEL=${model} FRIGATE_ONNX_BIND=tcp://127.0.0.1:${frigate_detector_port} FRIGATE_ONNX_THREADS=2 ${python} ${sidecar}"
+required_files="${sidecar} ${model}"
+
+run_rc_command "$1"

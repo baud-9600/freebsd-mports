@@ -1,0 +1,10 @@
+Frigate CUDA ONNX detector sidecar installed.
+
+The sidecar expects the Linux onnxruntime-gpu and cuDNN wheels in
+/compat/linux and a YOLO ONNX model at /catalogue/yolov9t-640.onnx.
+Enable and start the service with:
+
+  sysrc frigate_detector_enable=YES
+  service frigate_detector start
+
+Configure Frigate with a zmq detector using endpoint tcp://127.0.0.1:5555.

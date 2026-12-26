@@ -1,0 +1,13 @@
+Frigate CUDA ONNX detector sidecar
+
+Runs an ONNX YOLO detector on the NVIDIA GPU via the Linuxulator:
+
+  /compat/linux/usr/bin/python3 -m pip install onnxruntime-gpu==1.19.2 nvidia-cudnn-cu12==9.1.0.70 pyzmq
+
+Place the model at /catalogue/yolov9t-640.onnx, enable the service:
+
+  sysrc frigate_detector_enable=YES
+  service frigate_detector start
+
+Configure Frigate with the zmq detector endpoint tcp://127.0.0.1:5555 and a
+model matching the sidecar model filename.
