@@ -9,7 +9,7 @@
  
  from fastapi import Depends, FastAPI, Request
  from fastapi.responses import JSONResponse
-@@ -96,9 +98,29 @@
+@@ -96,9 +98,34 @@
      # Middleware to connect to DB before and close connection after request
      # https://github.com/fastapi/full-stack-fastapi-template/issues/224#issuecomment-737423886
      # https://fastapi.tiangolo.com/tutorial/middleware/#before-and-after-the-response
@@ -23,14 +23,19 @@
 +            ("/api", "/ws", "/live/", "/vod/", "/clips/", "/recordings/", "/exports/", "/cache/")
 +        ):
 +            if web_dir.is_dir():
-+                from fastapi.responses import FileResponse
++                from fastapi.responses import FileResponse, RedirectResponse
 +
-+                if path == "/login":
-+                    return FileResponse(web_dir / "login.html")
++                no_cache = {"Cache-Control": "no-store"}
++                if path in ("/login", "/login/"):
++                    return FileResponse(web_dir / "login.html", headers=no_cache)
 +                candidate = (web_dir / path.lstrip("/")).resolve()
 +                if path != "/" and candidate.is_file() and candidate.is_relative_to(web_dir):
 +                    return FileResponse(candidate)
-+                return FileResponse(web_dir / "index.html")
++                if frigate_config.auth.enabled:
++                    auth_response = auth.auth(request)
++                    if auth_response.status_code != 202:
++                        return RedirectResponse("/login", status_code=303)
++                return FileResponse(web_dir / "index.html", headers=no_cache)
 +        if path == "/api" or path.startswith("/api/"):
 +            new_path = path[4:] or "/"
 +            request.scope["path"] = new_path
@@ -93,8 +98,8 @@
 +
 +        @app.get("/{full_path:path}", include_in_schema=False)
 +        async def serve_web_ui(full_path: str):
-+            if full_path == "login":
-+                return FileResponse(web_dir / "login.html")
++            if full_path in ("login", "login/"):
++                return FileResponse(web_dir / "login.html", headers={"Cache-Control": "no-store"})
 +            candidate = (web_dir / full_path).resolve()
 +            if full_path and candidate.is_file() and candidate.is_relative_to(web_dir):
 +                return FileResponse(candidate)
