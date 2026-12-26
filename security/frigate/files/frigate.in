@@ -4,13 +4,15 @@
 
 # Starts the frigate stack: go2rtc (stream restreaming) and the frigate
 # python app. The web UI and API proxy live in the nginx jail.
+#
+# /etc/rc.conf:
+#   frigate_enable="YES"
 
-. /etc/rc.subr
+[ -r /etc/rc.conf ] && . /etc/rc.conf
+[ -r /etc/rc.conf.local ] && . /etc/rc.conf.local
 
 name=frigate
 rcvar=frigate_enable
-
-load_rc_config ${name}
 
 : ${frigate_enable:=NO}
 : ${frigate_user:=frigate}
@@ -19,56 +21,89 @@ load_rc_config ${name}
 : ${frigate_config:=/config/config.yml}
 
 go2rtc_config=%%GO2RTC_CONFIG%%
-
-pidfile="/var/run/${name}.pid"
-go2rtc_pidfile="/var/run/go2rtc-frigate.pid"
-logfile="${frigate_log_dir}/${name}.log"
-
-required_files="${frigate_config}"
+pidfile=/var/run/${name}.pid
+go2rtc_pidfile=/var/run/go2rtc-frigate.pid
+logfile=${frigate_log_dir}/${name}.log
 
 # frigate uses the system ffmpeg and needs its libavformat version to
 # decide which protocols are supported
 libavformat_major=$(ffmpeg -version 2>/dev/null | grep -m1 -oE "libavformat [0-9]+" | awk '{print $2}')
 
-frigate_startgo2rtc()
-{
-	# regenerate the go2rtc config synchronously so go2rtc sees it at start
-	CONFIG_FILE=${frigate_config} /usr/bin/su -m ${frigate_user} -c \
-		"%%LOCALBASE%%/sbin/frigate-go2rtc-config" || true
-	# -x: do not supervise the child, the pidfile is written and the
-	# daemon returns immediately so service start does not block
-	/usr/sbin/daemon -u ${frigate_user} -x -f -p ${go2rtc_pidfile} \
-		-o ${frigate_log_dir}/go2rtc.log %%LOCALBASE%%/bin/go2rtc \
-		-listen 1984 -config ${go2rtc_config} &
+enabled() {
+    eval "v=\${${name}_enable:-NO}"
+    [ "$v" = "YES" ]
 }
 
-frigate_startapp()
-{
-	# the -c string must reach /bin/sh as a single argument, hence eval
-	frigate_app_cmd="cd /opt/frigate && exec env LIBAVFORMAT_VERSION_MAJOR=${libavformat_major:-59} TOKENIZERS_PARALLELISM=true TRANSFORMERS_NO_ADVISORY_WARNINGS=1 CONFIG_FILE=${frigate_config} ${frigate_python} -u -m frigate"
-	eval "/usr/sbin/daemon -u ${frigate_user} -x -f -p ${pidfile} -o ${logfile} /bin/sh -c \"${frigate_app_cmd}\" &"
+running() {
+    [ -f "$pidfile" ] || return 1
+    pid=$(cat "$pidfile" 2>/dev/null)
+    [ -n "$pid" ] || return 1
+    kill -0 "$pid" 2>/dev/null
 }
 
-do_start()
-{
-	install -d -o ${frigate_user} -g ${frigate_user} ${frigate_log_dir}
-	frigate_startgo2rtc
-	frigate_startapp
+start_go2rtc() {
+    # regenerate the go2rtc config synchronously so go2rtc sees it at start
+    CONFIG_FILE=${frigate_config} /usr/bin/su -m ${frigate_user} -c \
+        "%%LOCALBASE%%/sbin/frigate-go2rtc-config" || true
+    # -x: do not supervise the child, so start does not block
+    /usr/sbin/daemon -u ${frigate_user} -x -f -p ${go2rtc_pidfile} \
+        -o ${frigate_log_dir}/go2rtc.log %%LOCALBASE%%/bin/go2rtc \
+        -listen 1984 -config ${go2rtc_config}
 }
 
-do_stop()
-{
-	[ -f ${pidfile} ] && kill -TERM $(cat ${pidfile}) && rm -f ${pidfile}
-	[ -f ${go2rtc_pidfile} ] && kill -TERM $(cat ${go2rtc_pidfile}) && rm -f ${go2rtc_pidfile}
+start_app() {
+    /usr/sbin/daemon -u ${frigate_user} -x -f -p ${pidfile} -o ${logfile} \
+        env LIBAVFORMAT_VERSION_MAJOR=${libavformat_major:-59} \
+        TOKENIZERS_PARALLELISM=true TRANSFORMERS_NO_ADVISORY_WARNINGS=1 \
+        CONFIG_FILE=${frigate_config} \
+        /bin/sh -c "cd /opt/frigate && exec %%LOCALBASE%%/bin/python3.12 -u -m frigate"
 }
 
-do_status()
-{
-	if [ -f ${pidfile} ] && kill -0 $(cat ${pidfile}) 2>/dev/null; then
-		echo "${name} is running as pid $(cat ${pidfile})"
-		return 0
-	fi
-	return 1
+start() {
+    if [ ! -f "${frigate_config}" ]; then
+        echo "${name}: missing ${frigate_config}"
+        return 1
+    fi
+    if running; then
+        echo "${name} already running (pid $(cat "$pidfile"))"
+        return 0
+    fi
+    install -d -o ${frigate_user} -g ${frigate_user} ${frigate_log_dir}
+    start_go2rtc
+    start_app
+    sleep 1
+    if running; then
+        echo "${name} started (pid $(cat "$pidfile"))"
+    else
+        echo "${name} failed to start, see ${logfile}"
+        return 1
+    fi
 }
 
-run_rc_command "$1"
+stop() {
+    for pf in ${pidfile} ${go2rtc_pidfile}; do
+        if [ -f "$pf" ]; then
+            pid=$(cat "$pf" 2>/dev/null)
+            [ -n "$pid" ] && kill -TERM "$pid" 2>/dev/null
+            rm -f "$pf"
+        fi
+    done
+    echo "${name} stopped"
+}
+
+status() {
+    if running; then
+        echo "${name} is running as pid $(cat "$pidfile")"
+    else
+        echo "${name} is not running"
+        return 1
+    fi
+}
+
+case "$1" in
+start) enabled && start ;;
+stop) stop ;;
+restart) stop; start ;;
+status) status ;;
+*) echo "usage: $0 {start|stop|restart|status}"; exit 2 ;;
+esac

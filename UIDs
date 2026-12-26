@@ -2,4 +2,4 @@ slskd:*:789:789::0:0:Soulseek Daemon:/var/db/slskd:/usr/sbin/nologin
 actualbudget:*:786:786::0:0:Actual Budget sync server:/var/db/actualbudget:/usr/sbin/nologin
 thelounge:*:787:787::0:0:The Lounge IRC client:/var/db/thelounge:/usr/sbin/nologin
 searchbase:*:788:788::0:0:Searchbase search gateway:/nonexistent:/usr/sbin/nologin
-frigate:*:790:790::0:0:Frigate NVR:/var/db/frigate:/usr/sbin/nologin
+frigate:*:791:791::0:0:Frigate NVR:/var/db/frigate:/usr/sbin/nologin
