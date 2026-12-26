@@ -9,3 +9,11 @@
 +                port=int(os.environ.get("FRIGATE_HTTP_PORT", "5000")),
                  log_level="error",
              )
+@@ -646,6 +646,6 @@
+         logger.info("Stopping...")
+ 
+         # used by the docker healthcheck
+-        Path("/dev/shm/.frigate-is-stopping").touch()
++        Path("/tmp/.frigate-is-stopping").touch()
+ 
+         # Cancel any running motion search jobs before setting stop_event

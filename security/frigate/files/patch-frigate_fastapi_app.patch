@@ -9,7 +9,7 @@
  
  from fastapi import Depends, FastAPI, Request
  from fastapi.responses import JSONResponse
-@@ -96,9 +98,27 @@
+@@ -96,9 +98,29 @@
      # Middleware to connect to DB before and close connection after request
      # https://github.com/fastapi/full-stack-fastapi-template/issues/224#issuecomment-737423886
      # https://fastapi.tiangolo.com/tutorial/middleware/#before-and-after-the-response
@@ -25,6 +25,8 @@
 +            if web_dir.is_dir():
 +                from fastapi.responses import FileResponse
 +
++                if path == "/login":
++                    return FileResponse(web_dir / "login.html")
 +                candidate = (web_dir / path.lstrip("/")).resolve()
 +                if path != "/" and candidate.is_file() and candidate.is_relative_to(web_dir):
 +                    return FileResponse(candidate)
@@ -77,7 +79,7 @@
          if not database.is_closed():
              database.close()
          return response
-@@ -189,4 +237,19 @@
+@@ -189,4 +237,21 @@
      else:
          app.jwt_token = None
  
@@ -91,6 +93,8 @@
 +
 +        @app.get("/{full_path:path}", include_in_schema=False)
 +        async def serve_web_ui(full_path: str):
++            if full_path == "login":
++                return FileResponse(web_dir / "login.html")
 +            candidate = (web_dir / full_path).resolve()
 +            if full_path and candidate.is_file() and candidate.is_relative_to(web_dir):
 +                return FileResponse(candidate)
