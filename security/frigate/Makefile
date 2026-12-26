@@ -104,6 +104,10 @@ do-build:
 		${LOCALBASE}/bin/npm run build
 	${MV} ${WRKSRC}/web/dist/BASE_PATH/monacoeditorwork/* ${WRKSRC}/web/dist/assets/
 	${RM} -r ${WRKSRC}/web/dist/BASE_PATH
+	@cd ${WRKSRC}/web && for f in $$(grep -rl '/BASE_PATH/' dist || true); do \
+		${REINPLACE_CMD} 's|/BASE_PATH/|/|g' $$f; \
+	done
+	@${REINPLACE_CMD} 's|<body>|<body><script>window.baseUrl="/";</script>|' ${WRKSRC}/web/dist/index.html
 
 do-install:
 	# Python package

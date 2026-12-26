@@ -9,12 +9,78 @@
  
  from fastapi import Depends, FastAPI, Request
  from fastapi.responses import JSONResponse
-@@ -188,5 +188,20 @@
-         app.jwt_token = OctKey.import_key(key_bytes)
+@@ -96,9 +98,27 @@
+     # Middleware to connect to DB before and close connection after request
+     # https://github.com/fastapi/full-stack-fastapi-template/issues/224#issuecomment-737423886
+     # https://fastapi.tiangolo.com/tutorial/middleware/#before-and-after-the-response
++    web_dir = Path(os.environ.get("FRIGATE_WEB_DIR", "/usr/local/share/frigate/web")).resolve()
++
+     @app.middleware("http")
+     async def frigate_middleware(request: Request, call_next):
+-        # Before request
++        path = request.url.path
++        if request.method in ("GET", "HEAD") and not path.startswith(
++            ("/api", "/ws", "/live/", "/vod/", "/clips/", "/recordings/", "/exports/", "/cache/")
++        ):
++            if web_dir.is_dir():
++                from fastapi.responses import FileResponse
++
++                candidate = (web_dir / path.lstrip("/")).resolve()
++                if path != "/" and candidate.is_file() and candidate.is_relative_to(web_dir):
++                    return FileResponse(candidate)
++                return FileResponse(web_dir / "index.html")
++        if path == "/api" or path.startswith("/api/"):
++            new_path = path[4:] or "/"
++            request.scope["path"] = new_path
++            request.scope["raw_path"] = new_path.encode()
++            path = new_path
++
+         if not check_csrf(request):
+             return JSONResponse(
+                 content={"success": False, "message": "Missing CSRF header"},
+@@ -108,9 +128,37 @@
+         if database.is_closed():
+             database.connect()
+ 
++        if path != "/" and not path.startswith(("/auth", "/login", "/logout")):
++            if frigate_config.auth.enabled:
++                auth_response = auth.auth(request)
++                if auth_response.status_code != 202:
++                    if not database.is_closed():
++                        database.close()
++                    return JSONResponse(
++                        content={"detail": "Authentication required"},
++                        status_code=auth_response.status_code,
++                    )
++                headers = [
++                    (k, v)
++                    for k, v in request.scope["headers"]
++                    if k.lower() not in (b"remote-user", b"remote-role", b"remote-groups", b"remote-email", b"remote-name")
++                ]
++                for h in ("remote-user", "remote-role", "remote-groups", "remote-email", "remote-name"):
++                    if h in auth_response.headers:
++                        headers.append((h.encode(), auth_response.headers[h].encode()))
++                request.scope["headers"] = headers
++            else:
++                headers = [
++                    (k, v)
++                    for k, v in request.scope["headers"]
++                    if k.lower() not in (b"remote-user", b"remote-role")
++                ]
++                headers.append((b"remote-user", b"admin"))
++                headers.append((b"remote-role", b"admin"))
++                request.scope["headers"] = headers
++
+         response = await call_next(request)
+ 
+-        # After request https://stackoverflow.com/a/75487519
+         if not database.is_closed():
+             database.close()
+         return response
+@@ -189,4 +237,19 @@
      else:
          app.jwt_token = None
  
--    return app
 +    # Serve the prebuilt web UI. The FreeBSD port installs it under
 +    # /usr/local/share/frigate/web and runs frigate without the bundled
 +    # nginx, so the app serves the UI and falls back to index.html for
@@ -30,4 +96,4 @@
 +                return FileResponse(candidate)
 +            return FileResponse(web_dir / "index.html")
 +
-+    return app
+     return app

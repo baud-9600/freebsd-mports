@@ -53,3 +53,7 @@ go2rtc: {}
 
 ffmpeg:
   path: /usr/local
+
+auth:
+  # The FreeBSD port runs FastAPI directly without nginx auth_request.
+  enabled: false
