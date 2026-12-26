@@ -1,7 +1,7 @@
 PORTNAME=	authelia
 DISTVERSIONPREFIX=	v
 DISTVERSION=	4.39.28
-PORTREVISION=	4
+PORTREVISION=	5
 CATEGORIES=	www
 MASTER_SITES=	https://github.com/authelia/authelia/releases/download/v${DISTVERSION}/:public_html
 DISTFILES=	authelia-${DISTVERSIONFULL}-public_html${EXTRACT_SUFX}:public_html # html root directory needs to be built in a special way
@@ -28,6 +28,7 @@ USER=		root # 'nobody' doesn't work well because authelia attempts to remove fil
 SUB_FILES=	pkg-message
 SUB_LIST=	USER=${USER}
 PATCH_STRIP=	-p0
+EXTRA_PATCHES=	${FILESDIR}/authelia-unsolicited-output-policy.patch
 
 post-patch: # extract -public-html
 	@${RM} -r ${WRKSRC}/internal/server/public_html
