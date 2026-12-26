@@ -1,3 +1,3 @@
-ZMQ detector sidecar for Frigate that runs an ONNX object detection model
+DeepStack-compatible detector sidecar for Frigate that runs an ONNX model
 with onnxruntime-gpu through the FreeBSD Linuxulator and the CUDA libraries
 provided by the llama jail.

@@ -3,12 +3,11 @@ DISTVERSION=	0.1.0
 CATEGORIES=	misc
 
 MAINTAINER=	mk@asdfghasdfgh.de
-COMMENT=	CUDA ONNX Runtime ZMQ detector sidecar for Frigate via Linuxulator
+COMMENT=	CUDA ONNX Runtime DeepStack detector sidecar for Frigate via Linuxulator
 WWW=		https://docs.frigate.video/configuration/object_detectors/
 
 LICENSE=	MIT
 
-USES=		python:3.9+
 NO_BUILD=	yes
 NO_ARCH=	yes
 USE_RC_SUBR=	frigate_detector
