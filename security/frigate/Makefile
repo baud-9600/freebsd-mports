@@ -109,6 +109,7 @@ do-install:
 	# Python package
 	${MKDIR} ${STAGEDIR}${PYTHON_SITELIBDIR}
 	cd ${WRKSRC} && ${COPYTREE_SHARE} frigate ${STAGEDIR}${PYTHON_SITELIBDIR}
+	${ECHO_CMD} 'VERSION = "${DISTVERSION}"' > ${STAGEDIR}${PYTHON_SITELIBDIR}/frigate/version.py
 	# Migrations directory, frigate expects it in the install dir
 	${MKDIR} ${STAGEDIR}/opt/frigate
 	cd ${WRKSRC} && ${COPYTREE_SHARE} migrations ${STAGEDIR}/opt/frigate
@@ -120,6 +121,7 @@ do-install:
 	# Sample config and runtime directories
 	${MKDIR} ${STAGEDIR}/config
 	${INSTALL_DATA} ${FILESDIR}/config.yml.sample ${STAGEDIR}/config/config.yml.sample
+	${INSTALL_DATA} ${FILESDIR}/labelmap.txt ${STAGEDIR}/config/labelmap.txt
 	${MKDIR} ${STAGEDIR}/media/frigate/clips ${STAGEDIR}/media/frigate/recordings
 	${MKDIR} ${STAGEDIR}/tmp/cache
 

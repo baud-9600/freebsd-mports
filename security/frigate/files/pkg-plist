@@ -1,5 +1,6 @@
 @dir(frigate,frigate,0750) /config
 /config/config.yml.sample
+/config/labelmap.txt
 @dir(frigate,frigate,0750) /media/frigate
 @dir(frigate,frigate,0750) /media/frigate/clips
 @dir(frigate,frigate,0750) /media/frigate/recordings

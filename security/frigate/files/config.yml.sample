@@ -1,7 +1,9 @@
 # Frigate configuration
 # Docs: https://docs.frigate.video/configuration/
 #
-# Copy to /config/config.yml and add your cameras.
+# Copy to /config/config.yml and add your cameras and object detector.
+
+version: 0.18-0
 
 genai:
   # Points the AI features (object descriptions, review summaries, chat)
@@ -16,25 +18,32 @@ genai:
 detectors: {}
   # Object detection runs on the CPU through onnxruntime; there is no CUDA
   # build of onnxruntime for FreeBSD and the frigate jail has no GPU access.
-  # Add an ONNX model under /config/model_cache and configure it here, e.g.:
+  # The labelmap is installed at /config/labelmap.txt. Add an ONNX model
+  # under /config/model_cache and configure it here, e.g.:
   # onnx:
   #   type: onnx
   # model:
   #   path: /config/model_cache/yolo.onnx
-  #   labelmap_path: /config/model_cache/coco-80.txt
+  #   labelmap_path: /config/labelmap.txt
+
+model:
+  labelmap_path: /config/labelmap.txt
 
 cameras: {}
 
 record:
   enabled: true
-  retain:
+  continuous:
+    days: 14
+  motion:
     days: 14
 
 mqtt:
-  # The mqtt jail serves mosquitto on the shared host network.
-  enabled: true
+  # The mqtt jail serves mosquitto on the shared host network, but it
+  # requires credentials; set them here and enable the client.
+  enabled: false
   host: 127.0.0.1
   port: 1883
 
-go2rtc:
+go2rtc: {}
   # Streams are generated from the cameras section by frigate on each start.

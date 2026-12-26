@@ -1,0 +1,13 @@
+--- a/frigate/db/sqlitevecq.py
++++ b/frigate/db/sqlitevecq.py
+@@ -33,6 +33,10 @@
+         return conn
+ 
+     def _load_vec_extension(self, conn: sqlite3.Connection) -> None:
++        if not hasattr(conn, "enable_load_extension"):
++            logger.warning("SQLite extension loading unavailable; semantic search disabled")
++            self.load_vec_extension = False
++            return
+         conn.enable_load_extension(True)
+ 
+         try:

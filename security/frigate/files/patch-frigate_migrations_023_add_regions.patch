@@ -1,0 +1,13 @@
+--- a/migrations/023_add_regions.py
++++ b/migrations/023_add_regions.py
+@@ -33,6 +33,10 @@
+         Recordings,
+         regions=pw.IntegerField(null=True),
+     )
++    migrator.sql('DROP INDEX IF EXISTS "recordings_activity"')
++    migrator.sql(
++        'CREATE INDEX "recordings_activity" ON "recordings" ("camera", "start_time" DESC, "regions")'
++    )
+ 
+ 
+ def rollback(migrator, database, fake=False, **kwargs):

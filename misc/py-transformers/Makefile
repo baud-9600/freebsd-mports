@@ -39,6 +39,10 @@ do-install:
 	cd ${WRKSRC}/src/transformers && ${COPYTREE_SHARE} . ${STAGEDIR}${PYTHON_SITELIBDIR}/transformers
 
 post-install:
+	${REINPLACE_CMD} \
+		-e 's/tokenizers>=0.20,<0.21/tokenizers>=0.20/' \
+		-e 's/huggingface-hub>=0.23.2,<1.0/huggingface-hub>=0.23.2/' \
+		${STAGEDIR}${PYTHON_SITELIBDIR}/transformers/dependency_versions_table.py
 	${FIND} ${STAGEDIR}${PYTHON_SITELIBDIR} -not -type d | ${SORT} | \
 		${SED} -e 's#^${STAGEDIR}${PREFIX}/##' >> ${TMPPLIST}
 
