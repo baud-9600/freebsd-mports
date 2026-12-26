@@ -13,10 +13,11 @@ To set it up:
     Docs: https://docs.frigate.video/configuration/
 
  2. Point the genai section at the llama.cpp router in the llama jail
-    (the sample uses 127.0.0.1:9931 and the Bienenelfe-Mini:Q4_K_M alias;
-    the frigate jail has no direct GPU access). Object detection is
-    disabled in the sample until an ONNX model is placed in
-    /config/model_cache and configured under detectors/model.
+    (the sample uses 127.0.0.1:9931 and the Qwen3-VL-8B-Instruct:Q4_K_M
+    alias; the frigate jail has no direct GPU access). Object detection
+    uses the CUDA ONNX Runtime sidecar in the llama jail through the
+    deepstack detector (http://127.0.0.1:5556/v1/vision/detection). Put the
+    ONNX model in /usr/local/etc/frigate/models and configure a camera.
 
  3. Enable and start the service:
       sysrc frigate_enable=YES

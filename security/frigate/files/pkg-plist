@@ -1,5 +1,8 @@
 @dir(frigate,frigate,0750) /config
-/config/config.yml.sample
+@dir(frigate,frigate,0755) etc/frigate
+@dir(frigate,frigate,0755) etc/frigate/models
+etc/frigate/config.yml.sample
+etc/frigate/labelmap.txt
 @dir(frigate,frigate,0750) /media/frigate
 @dir(frigate,frigate,0750) /media/frigate/clips
 @dir(frigate,frigate,0750) /media/frigate/recordings
