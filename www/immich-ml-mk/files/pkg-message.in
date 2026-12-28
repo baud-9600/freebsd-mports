@@ -1,0 +1,22 @@
+[
+{ type: install
+  message: <<EOM
+The machine learning service listens on 127.0.0.1:3003 by default.
+Point the Immich server at it in the admin web interface under
+Administration > Settings > Machine Learning.
+
+The mk fork runs the service through Linux compat Python 3.12 with CUDA ONNX Runtime.
+Prepare /compat/linux/opt/python312 with the immich_ml dependencies and a readable
+dummy-uvm.so before starting the service.
+
+What to expect:
+ * Models are downloaded on first use into %%CACHEDIR%%.  Plan for
+   about 1 GB with the default models for smart search, faces and OCR.
+ * Inference runs on the CPU.  There is no GPU acceleration on FreeBSD,
+   onnxruntime does not support it here.
+ * Each worker holds its models in memory, roughly 200 MB for the
+   smallest set.  Tune it in %%PREFIX%%/etc/immich-ml.env, for instance
+   MACHINE_LEARNING_WORKERS or MACHINE_LEARNING_MODEL_TTL.
+EOM
+}
+]
