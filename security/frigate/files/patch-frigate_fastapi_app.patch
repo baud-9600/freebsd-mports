@@ -9,16 +9,46 @@
  
  from fastapi import Depends, FastAPI, Request
  from fastapi.responses import JSONResponse
-@@ -96,9 +98,34 @@
+@@ -96,9 +98,64 @@
      # Middleware to connect to DB before and close connection after request
      # https://github.com/fastapi/full-stack-fastapi-template/issues/224#issuecomment-737423886
      # https://fastapi.tiangolo.com/tutorial/middleware/#before-and-after-the-response
 +    web_dir = Path(os.environ.get("FRIGATE_WEB_DIR", "/usr/local/share/frigate/web")).resolve()
++    media_dirs = {
++        "/clips/": Path("/media/frigate/clips").resolve(),
++        "/recordings/": Path("/media/frigate/recordings").resolve(),
++        "/exports/": Path("/media/frigate/exports").resolve(),
++        "/cache/": Path("/tmp/cache").resolve(),
++    }
 +
      @app.middleware("http")
      async def frigate_middleware(request: Request, call_next):
 -        # Before request
 +        path = request.url.path
++        if request.method in ("GET", "HEAD"):
++            for prefix, base_dir in media_dirs.items():
++                if path.startswith(prefix):
++                    if frigate_config.auth.enabled:
++                        auth_response = auth.auth(request)
++                        if auth_response.status_code != 202:
++                            return JSONResponse(
++                                content={"detail": "Authentication required"},
++                                status_code=auth_response.status_code,
++                            )
++                    from fastapi.responses import FileResponse
++
++                    candidate = (base_dir / path[len(prefix):]).resolve()
++                    if candidate.is_file() and candidate.is_relative_to(base_dir):
++                        media_type = {
++                            ".webp": "image/webp",
++                            ".mp4": "video/mp4",
++                            ".jpg": "image/jpeg",
++                            ".jpeg": "image/jpeg",
++                            ".png": "image/png",
++                            ".gif": "image/gif",
++                        }.get(candidate.suffix.lower())
++                        return FileResponse(candidate, media_type=media_type)
++                    return JSONResponse(content={"detail": "Not found"}, status_code=404)
 +        if request.method in ("GET", "HEAD") and not path.startswith(
 +            ("/api", "/ws", "/live/", "/vod/", "/clips/", "/recordings/", "/exports/", "/cache/")
 +        ):
