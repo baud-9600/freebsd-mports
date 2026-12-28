@@ -33,6 +33,7 @@ FreeBSD ports and ports overlay used by jails on `srv01`.
 | `sysutils/grub2-bhyve` | | overlay patch for the port in the main tree |
 | `textproc/py-titlecase` | 2.4.1 | title-case a string (frigate) |
 | `www/authelia` | 4.39.28_4 | overlay backport: `webauthn.extensions_unsolicited_output_policy` (`reject`/`ignore`) from upstream PR #11432 so Safari WebAuthn logins accept the unsolicited `appId` extension output |
+| `www/immich-mk` | 4.0.1 | Immich server fork of `www/immich` with the `-mk` package suffix; conflicts with `www/immich` |
 | `www/opodsync` | 0.5.3 | minimalist GPodder-compatible podcast sync server |
 | `www/searchbase` | 1.5.7_2 | web search API and MCP gateway for AI agents; SearXNG, DDGS, DuckDuckGo, Brave, Mojeek and Staan backends |
 | `www/searchbase-crawl-worker` | 1.5.7 | Playwright `/extract` fetch worker for Searchbase; runs as www on port 8010 |
