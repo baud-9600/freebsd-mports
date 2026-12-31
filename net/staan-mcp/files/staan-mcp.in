@@ -1,0 +1,2 @@
+#!/bin/sh
+exec %%PREFIX%%/bin/python3 %%PREFIX%%/libexec/staan-mcp/staan-mcp-stdio.pyz "$@"

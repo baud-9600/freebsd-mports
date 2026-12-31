@@ -1,0 +1,2 @@
+Local stdio MCP server that relays the QuantSet API tools to AI agents.
+Uses QUANTSET_API_KEY or the public sandbox key.

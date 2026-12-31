@@ -1,0 +1,2 @@
+SSH MCP server for remote command execution. Exposes SSH command execution as
+MCP tools so agents can work on remote hosts without interactive shell access.
