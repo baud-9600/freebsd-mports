@@ -427,3 +427,5 @@ CARGO_CRATES=			adler2-2.0.1 \
 		zvariant-5.15.1 \
 		zvariant_derive-5.15.1 \
 		zvariant_utils-4.2.0
+
+.include <bsd.port.mk>
